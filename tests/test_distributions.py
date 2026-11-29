@@ -426,6 +426,28 @@ class TestKDEPlotUnivariate(SharedAxesLevelTests):
             ax = kdeplot(x=[5], warn_singular=False)
         assert not ax.lines
 
+    @pytest.mark.parametrize("variable", ["x", "y"])
+    def test_singular_weights(self, variable):
+
+        kws = {variable: range(5), "weights": [0, 0, 3, 0, 0]}
+        with pytest.warns(UserWarning, match="0 variance"):
+            ax = kdeplot(**kws)
+        assert not ax.lines
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            ax = kdeplot(**kws, warn_singular=False)
+        assert not ax.lines
+
+    @pytest.mark.skipif(_no_scipy, reason="Test requires scipy")
+    @pytest.mark.parametrize("weight", [-3, np.inf])
+    def test_invalid_single_weight(self, weight):
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            with pytest.raises(ValueError):
+                kdeplot(x=range(5), weights=[0, 0, weight, 0, 0])
+
     def test_variable_assignment(self, long_df):
 
         f, ax = plt.subplots()
@@ -1589,6 +1611,23 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
             warnings.simplefilter("error")
             ax = histplot(x=[5], kde=True)
         assert not ax.lines
+
+    @pytest.mark.parametrize("variable", ["x", "y"])
+    def test_kde_singular_weights(self, variable):
+
+        weights = [0, 0, 3, 0, 0]
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            ax = histplot(
+                **{variable: range(5)}, weights=weights,
+                bins=np.arange(6) - .5, kde=True,
+            )
+        assert not ax.lines
+        sizes = [
+            bar.get_height() if variable == "x" else bar.get_width()
+            for bar in ax.patches
+        ]
+        assert_array_equal(sizes, weights)
 
     def test_element_default(self, long_df):
 

@@ -338,6 +338,13 @@ class _DistributionPlotter(VectorPlotter):
             # Estimate the density of observations at this level
             variance = np.nan_to_num(observations.var())
             singular = len(observations) < 2 or math.isclose(variance, 0)
+            if weights is not None:
+                # A single weighted observation has undefined covariance.
+                singular |= (
+                    np.count_nonzero(weights) == 1
+                    and np.isfinite(weights).all()
+                    and (weights >= 0).all()
+                )
             try:
                 if not singular:
                     # Convoluted approach needed because numerical failures
