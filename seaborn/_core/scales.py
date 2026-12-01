@@ -278,15 +278,13 @@ class Nominal(Scale):
         # We could also potentially implement auto-wrapping in an Axis subclass
         # (see Axis.draw ... it already is computing the bboxes).
         # major_locator, minor_locator = new._get_locators(**new._tick_params)
-        # major_formatter = new._get_formatter(major_locator, **new._label_params)
+        formatter = new._label_params["formatter"]
 
         class CatScale(mpl.scale.LinearScale):
             def set_default_locators_and_formatters(self, axis):
-                ...
-                # axis.set_major_locator(major_locator)
-                # if minor_locator is not None:
-                #     axis.set_minor_locator(minor_locator)
-                # axis.set_major_formatter(major_formatter)
+                # The category converter installs the default locator and labels.
+                if formatter is not None:
+                    axis.set_major_formatter(formatter)
 
         mpl_scale = (CatScale(axis) if _version_predates(mpl, '3.11.0rc1')
                      else CatScale())
