@@ -1746,6 +1746,31 @@ class TestViolinPlot(SharedAxesLevelTests, SharedPatchArtistTests):
             widths.append(self.violin_width(poly))
         assert widths[0] / widths[1] == approx(3)
 
+    def test_density_norm_count_with_hue(self):
+        # https://github.com/mwaskom/seaborn/issues/4058
+        # Count normalization must compare observation counts across all
+        # violins on the axes, not within per-hue groups.
+        df = pd.DataFrame({
+            "y": [1, 2] * 5,
+            "x": ["a"] * 2 + ["b"] * 8,
+            "h": ["a"] * 2 + ["b"] * 8,
+        })
+        ax = violinplot(data=df, x="x", y="y", hue="h", density_norm="count")
+        widths = [self.violin_width(poly) for poly in ax.collections]
+        assert widths[0] / widths[1] == approx(0.25)
+
+    def test_density_norm_count_with_hue_dodge(self):
+        # https://github.com/mwaskom/seaborn/issues/4058
+        # The same holds when hue levels are dodged within a category.
+        df = pd.DataFrame({
+            "y": [1, 2] * 3 + [1, 2, 3],
+            "x": ["c"] * 9,
+            "h": ["u"] * 6 + ["v"] * 3,
+        })
+        ax = violinplot(data=df, x="x", y="y", hue="h", density_norm="count")
+        widths = [self.violin_width(poly) for poly in ax.collections]
+        assert widths[1] / widths[0] == approx(0.5)
+
     def test_density_norm_width(self, long_df):
 
         ax = violinplot(long_df, x="a", y="y", density_norm="width")
