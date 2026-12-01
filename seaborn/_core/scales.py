@@ -268,6 +268,13 @@ class Nominal(Scale):
 
         units_seed = categorical_order(data, new.order)
 
+        # Remember the level order settled on here. A Move such as Dodge runs
+        # once per layer, and a Stat can reorder the levels in one layer's
+        # data, so the scale is the one place that has seen every layer and
+        # can hand them all the same order. (An explicit `order` is already
+        # reflected in `units_seed`, so this changes nothing for it.)
+        new._inferred_order = units_seed
+
         # TODO move to Nominal._get_scale?
         # TODO this needs some more complicated rethinking about how to pass
         # a unit dictionary down to these methods, along with how much we want
