@@ -963,9 +963,7 @@ class _CategoricalPlotter(VectorPlotter):
         norm_keys = [vars_to_key(violin["sub_vars"]) for violin in violin_data]
         if common_norm:
             common_max_density = np.nanmax([v["density"].max() for v in violin_data])
-            common_max_count = np.nanmax([len(v["observations"]) for v in violin_data])
             max_density = {key: common_max_density for key in norm_keys}
-            max_count = {key: common_max_count for key in norm_keys}
         else:
             with warnings.catch_warnings():
                 # Ignore warning when all violins are singular; it's not important
@@ -976,12 +974,11 @@ class _CategoricalPlotter(VectorPlotter):
                         if vars_to_key(v["sub_vars"]) == key
                     ]) for key in norm_keys
                 }
-            max_count = {
-                key: np.nanmax([
-                    len(v["observations"]) for v in violin_data
-                    if vars_to_key(v["sub_vars"]) == key
-                ]) for key in norm_keys
-            }
+
+        # Count normalization always compares across every violin on the
+        # axes: it scales widths by observation counts, so neither hue
+        # grouping nor common_norm scopes the comparison.
+        max_count = max(len(v["observations"]) for v in violin_data)
 
         real_width = width * self._native_width
 
@@ -1011,7 +1008,7 @@ class _CategoricalPlotter(VectorPlotter):
                 span = data["density"] / max_density[norm_key]
             elif density_norm == "count":
                 count = len(violin["observations"])
-                span = data["density"] / peak_density * (count / max_count[norm_key])
+                span = data["density"] / peak_density * (count / max_count)
             elif density_norm == "width":
                 span = data["density"] / peak_density
             span = span * hw * (2 if split else 1)
