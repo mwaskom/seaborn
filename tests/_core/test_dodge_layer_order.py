@@ -1,23 +1,32 @@
 """Regression test for GH3556: Dodge must use the same category order in
 every layer, even when a Stat has reordered the data in one layer.
 
-The penguins (island, species) crossing is sparse: Chinstrap lives only on
-Dream and Gentoo only on Biscoe. Aggregating the Bar layer reorders the
-species as they first appear in the aggregated frame, so if each layer's
-Dodge falls back to the order of first appearance in its own data, the same
-species gets dodged into different slots in the Bar and Dot layers and the
-dots float over the wrong bars.
+A five-row frame is enough to reproduce it, and it needs no network (the
+penguins dataset would have to be downloaded at test time). The crossing is
+sparse: Chinstrap lives only on Dream and Gentoo only on Biscoe. In the raw
+frame species first appear as Adelie, Chinstrap, Gentoo, but the Agg
+groupby sorts its keys, so the aggregated Bar layer sees Adelie, Gentoo,
+Chinstrap. If each layer's Dodge falls back to the order of first appearance
+in its own data, the same species gets dodged into different slots in the
+Bar and Dot layers and the dots float over the wrong bars.
 """
 
-import seaborn as sns
+import pandas as pd
 import seaborn.objects as so
 
 
 def test_dodge_positions_agree_across_layers_after_agg():
-    penguins = sns.load_dataset("penguins")
+    # Island/species rows: any y value works, the order is what matters.
+    df = pd.DataFrame(
+        {
+            "island": ["Torgersen", "Biscoe", "Dream", "Dream", "Biscoe"],
+            "species": ["Adelie", "Adelie", "Adelie", "Chinstrap", "Gentoo"],
+            "bill_length_mm": [39.1, 39.5, 40.3, 48.7, 46.1],
+        }
+    )
 
     plotter = (
-        so.Plot(penguins, x="island", y="bill_length_mm", color="species")
+        so.Plot(df, x="island", y="bill_length_mm", color="species")
         .add(so.Bar(), so.Agg(), so.Dodge())
         .add(so.Dot(), so.Dodge())
         .plot()
