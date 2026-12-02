@@ -1433,7 +1433,17 @@ class Plotter:
                 # sorted unique numbers will correctly reconstruct intended order
                 # TODO This is tricky, make sure we add some tests for this
                 if var not in "xy" and var in scales:
-                    return getattr(scales[var], "order", None)
+                    scale = scales[var]
+                    order = getattr(scale, "order", None)
+                    if order is None:
+                        # Fall back to the order the scale inferred when it
+                        # was set up from all layers' data. Without this, a
+                        # Move falls back to the order of first appearance
+                        # in each layer's own data, and a Stat that
+                        # reordered the data (e.g. Agg) makes layers
+                        # disagree about which slot a level belongs in.
+                        order = getattr(scale, "_inferred_order", None)
+                    return order
 
             if orient in df:
                 width = pd.Series(index=df.index, dtype=float)
