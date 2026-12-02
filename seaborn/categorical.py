@@ -386,9 +386,8 @@ class _CategoricalPlotter(VectorPlotter):
         """Return True when use of `hue` would cause overlaps."""
         groupers = list({self.orient, "col", "row"} & set(self.variables))
         if "hue" in self.variables:
-            orient = self.plot_data[groupers].value_counts()
-            paired = self.plot_data[[*groupers, "hue"]].value_counts()
-            return orient.size != paired.size
+            grouped = self.plot_data.groupby(groupers, observed=True, sort=False)
+            return bool(grouped["hue"].nunique(dropna=True).gt(1).any())
         return False
 
     def _dodge(self, keys, data):
