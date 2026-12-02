@@ -1966,10 +1966,18 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_width() == approx(0.8)
             assert same_color(bar.get_facecolor(), f"C{i // 2}")
 
-    def test_hue_matched_by_name(self):
+    @pytest.mark.parametrize(
+        "categories", [None, list("abc"), list("abcd")],
+        ids=["list", "categorical", "unused_category"],
+    )
+    def test_hue_matched_by_name(self, categories):
 
         data = {"x": ["a", "b", "c"], "y": [1, 2, 3]}
+        if categories is not None:
+            data["x"] = pd.Categorical(data["x"], categories=categories)
+
         ax = barplot(data, x="x", y="y", hue="x", saturation=1)
+        assert len(ax.patches) == len(data["y"])
         for i, bar in enumerate(ax.patches):
             assert bar.get_x() + bar.get_width() / 2 == approx(i)
             assert bar.get_y() == 0
@@ -1977,13 +1985,17 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_width() == approx(0.8)
             assert same_color(bar.get_facecolor(), f"C{i}")
 
-    def test_hue_dodged(self):
+    @pytest.mark.parametrize("unused_categories", [False, True])
+    def test_hue_dodged(self, unused_categories):
 
         x = ["a", "b", "a", "b"]
+        if unused_categories:
+            x = pd.Categorical(x, categories=["a", "b", "c", "d"])
         y = [1, 2, 3, 4]
         hue = ["x", "x", "y", "y"]
 
         ax = barplot(x=x, y=y, hue=hue, saturation=1, legend=False)
+        assert len(ax.patches) == len(y)
         for i, bar in enumerate(ax.patches):
             sign = 1 if i // 2 else -1
             assert (
@@ -1994,6 +2006,27 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_height() == y[i]
             assert bar.get_width() == approx(0.8 / 2)
             assert same_color(bar.get_facecolor(), f"C{i // 2}")
+
+    @pytest.mark.parametrize("orient", ["x", "y"])
+    def test_hue_dodged_with_missing_hue(self, orient):
+
+        groups = pd.Categorical(["a", "a", "b"], categories=list("abcd"))
+        hue = pd.Categorical(
+            ["east", "west", None], categories=["east", "west", "unused"]
+        )
+        data = {"group": groups, "value": [1, 2, 3], "hue": hue}
+        other = {"x": "y", "y": "x"}[orient]
+        ax = barplot(
+            data, **{orient: "group", other: "value"}, hue="hue",
+            errorbar=None, legend=False,
+        )
+
+        thickness = {"x": "width", "y": "height"}[orient]
+        width = 0.8 / 3
+        assert len(ax.patches) == 2
+        for bar, center in zip(ax.patches, [-width, 0]):
+            assert getattr(bar, f"get_{thickness}")() == approx(width)
+            assert getattr(bar, f"get_{orient}")() + width / 2 == approx(center)
 
     def test_gap(self):
 
