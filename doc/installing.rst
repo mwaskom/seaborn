@@ -12,7 +12,9 @@ Official releases of seaborn can be installed from `PyPI <https://pypi.org/proje
 The basic invocation of `uv pip install` will install seaborn and, if necessary, its mandatory dependencies.
 It is possible to include optional dependencies that give access to a few advanced features::
 
-    uv pip install seaborn[stats]
+    uv pip install "seaborn[stats]"
+
+The quotes prevent shells such as zsh from treating the brackets as a filename pattern.
 
 The library is also included as part of the `Anaconda <https://repo.anaconda.com/>`_ distribution,
 and it can be installed with `conda` and related package managers like `mamba` or `pixi`.
