@@ -611,6 +611,23 @@ class TestScaling:
         Plot(long_df).pair(x=["x", "y"]).add(MockMark(), s).plot()
         assert s.orient == "x"
 
+    def test_pair_single_coordinate_mark_orient(self, long_df):
+
+        # Regression test for #3758: with a paired x axis and a stat
+        # (e.g. PolyFit) that renames the paired variable to "x", the
+        # mark orientation must be inferred from the paired
+        # (continuous) x scale, not fall back to y. Before the fix,
+        # the paired "x" scale had priority 0, so orientation was
+        # wrongly inferred as "y" and a Line was sorted by y instead
+        # of x, scrambling the fit.
+        class MockStat(Stat):
+            def __call__(self, data, groupby, orient, scales):
+                return data
+
+        m = MockMark()
+        Plot(long_df, y="z").pair(x=["x", "y"]).add(m, MockStat()).plot()
+        assert m.passed_orient == "x"
+
     def test_inferred_nominal_passed_to_stat(self):
 
         class MockStat(Stat):
