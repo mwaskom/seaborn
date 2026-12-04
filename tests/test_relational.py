@@ -2,6 +2,7 @@ from itertools import product
 import warnings
 
 import numpy as np
+import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import same_color, to_rgba
@@ -746,6 +747,17 @@ class TestRelationalPlotter(Helpers):
 class TestLinePlotter(SharedAxesLevelTests, Helpers):
 
     func = staticmethod(lineplot)
+
+    def test_categorical_units_no_future_warning(self):
+
+        data = {
+            "x": [0, 1, 0, 1],
+            "y": [0, 1, 1, 2],
+            "units": pd.Categorical(["a", "a", "b", "b"]),
+        }
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            lineplot(data=data, x="x", y="y", units="units", estimator=None)
 
     def get_last_color(self, ax):
 
