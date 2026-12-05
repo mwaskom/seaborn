@@ -360,6 +360,20 @@ class TestNominal:
         f = ax.xaxis.get_major_formatter()
         assert f.format_ticks([0, 1, 2]) == order
 
+    @pytest.mark.parametrize("order", [["c", "a", "b"], [2010, 2015, 2020]])
+    def test_coordinate_axis_with_formatter(self, order):
+
+        ax = mpl.figure.Figure().subplots()
+        labels = dict(enumerate(order))
+        formatter = mpl.ticker.FuncFormatter(lambda x, pos: f"<{labels[x]}>")
+        x = pd.Series(order[::-1])
+        scale = Nominal(order=order).label(formatter)._setup(x, Coordinate(), ax.xaxis)
+        ax.set_xscale(scale._matplotlib_scale)
+        assert_array_equal(ax.get_xticks(), [0, 1, 2])
+        assert [tick.get_text() for tick in ax.get_xticklabels()] == [
+            f"<{category}>" for category in order
+        ]
+
     def test_coordinate_axis_with_subset_order(self, x):
 
         order = ["c", "a"]

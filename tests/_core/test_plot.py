@@ -539,6 +539,26 @@ class TestScaling:
         assert_vector_equal(m.passed_data[0]["x"], pd.Series([0., 1.], [0, 1]))
         assert_vector_equal(m.passed_data[1]["x"], pd.Series([0., 1.], [2, 3]))
 
+    def test_facet_category_formatter_unshared(self):
+
+        class CategoryFormatter(mpl.ticker.Formatter):
+            def __call__(self, x, pos=None):
+                info = mpl.category.StrCategoryConverter.axisinfo(
+                    self.axis.get_units(), self.axis,
+                )
+                return f"<{info.majfmt(x, pos)}>"
+
+        p = (
+            Plot(x=["a", "b", "c", "d"], y=[1, 2, 3, 4])
+            .facet(col=[0, 0, 1, 1])
+            .share(x=False)
+            .scale(x=Nominal().label(CategoryFormatter()))
+            .add(Dot())
+            .plot()
+        )
+        labels = [[t.get_text() for t in ax.get_xticklabels()] for ax in p._figure.axes]
+        assert labels == [["<a>", "<b>"], ["<c>", "<d>"]]
+
     def test_facet_categories_single_dim_shared(self):
 
         data = [
