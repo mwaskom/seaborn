@@ -646,6 +646,34 @@ class TestRegressionPlots:
         for ax in g.axes.flat:
             assert ax.get_xlim() == xlim
 
+    @pytest.mark.parametrize("truncate", [True, False])
+    def test_lmplot_x_partial_xlim(self, truncate):
+
+        df = pd.DataFrame({
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0],
+            "y": [1.5, 4.2, 5.8, 8.6, 11.0],
+            "z": [0.0, 2.0, 3.0, 3.5, 4.0],
+        })
+        g = lm.lmplot(data=df, x="x", y="y", x_partial="z", truncate=truncate)
+        _, ax = plt.subplots()
+        lm.regplot(data=df, x="x", y="y", x_partial="z", truncate=truncate, ax=ax)
+        assert g.ax.get_xlim() == pytest.approx(ax.get_xlim())
+
+    def test_lmplot_x_partial_hue_truncate_false(self):
+
+        df = pd.DataFrame({
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0, 2.0, 3.0, 4.0, 5.0, 6.0],
+            "y": [1.5, 4.2, 5.8, 8.6, 11.0, 2.0, 4.0, 6.0, 8.0, 10.0],
+            "z": [0.0, 2.0, 3.0, 3.5, 4.0, 1.0, 2.0, 3.0, 4.0, np.nan],
+            "h": ["a"] * 5 + ["b"] * 5,
+        })
+        g = lm.lmplot(
+            data=df, x="x", y="y", hue="h", x_partial="z", truncate=False,
+        )
+        for line in g.ax.lines:
+            xdata = line.get_xdata()
+            assert g.ax.get_xlim() == pytest.approx(tuple(xdata[[0, -1]]))
+
     def test_residplot(self):
 
         x, y = self.df.x, self.df.y
