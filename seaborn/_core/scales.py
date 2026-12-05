@@ -284,7 +284,9 @@ class Nominal(Scale):
             def set_default_locators_and_formatters(self, axis):
                 # The category converter installs the default locator and labels.
                 if formatter is not None:
-                    axis.set_major_formatter(formatter)
+                    # A formatter keeps a reference to its axis. Facets can have
+                    # different categories at the same tick position.
+                    axis.set_major_formatter(copy(formatter))
 
         mpl_scale = (CatScale(axis) if _version_predates(mpl, '3.11.0rc1')
                      else CatScale())
@@ -360,16 +362,17 @@ class Nominal(Scale):
 
     def label(self, formatter: Formatter | None = None) -> Nominal:
         """
-        Configure the selection of labels for the scale's axis or legend.
+        Configure the tick labels for a nominal axis.
 
         .. note::
             This API is under construction and will be enhanced over time.
-            At the moment, it is probably not very useful.
 
         Parameters
         ----------
         formatter : :class:`matplotlib.ticker.Formatter` subclass
-            Pre-configured matplotlib formatter; other parameters will not be used.
+            The formatter receives numeric tick coordinates. On a new axis,
+            these are the zero-based positions in the category order. For example,
+            with ``order=["c", "a", "b"]``, the tick value for ``"a"`` is 1.
 
         Returns
         -------
