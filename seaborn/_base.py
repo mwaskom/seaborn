@@ -983,7 +983,7 @@ class VectorPlotter:
                     continue
 
                 parts = []
-                grouped = self.plot_data[var].groupby(self.converters[var], sort=False)
+                grouped = self._converter_groups(var)
                 for converter, orig in grouped:
                     orig = orig.mask(orig.isin([np.inf, -np.inf]), np.nan)
                     orig = orig.dropna()
@@ -1004,6 +1004,16 @@ class VectorPlotter:
             self._comp_data = comp_data
 
         return self._comp_data
+
+    def _converter_groups(self, var):
+        """Iterate over axis converters and the values they apply to."""
+        values = self.plot_data[var]
+        if self.ax is not None:
+            # All rows on a single Axes use the same converter.
+            if not values.empty:
+                yield getattr(self.ax, f"{var}axis"), values
+        else:
+            yield from values.groupby(self.converters[var], sort=False)
 
     def _get_axes(self, sub_vars):
         """Return an Axes object based on existence of row/col variables."""
@@ -1119,7 +1129,7 @@ class VectorPlotter:
             self.converters[var] = converter
 
             # Now actually update the matplotlib objects to do the conversion we want
-            grouped = self.plot_data[var].groupby(self.converters[var], sort=False)
+            grouped = self._converter_groups(var)
             for converter, seed_data in grouped:
                 if self.var_types[var] == "categorical":
                     if self._var_ordered[var]:
