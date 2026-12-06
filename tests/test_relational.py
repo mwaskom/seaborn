@@ -463,6 +463,17 @@ class TestRelationalPlotter(Helpers):
         with pytest.raises(ValueError):
             g = relplot(data=long_df, x="x", y="y", kind="not_a_kind")
 
+    def test_relplot_empty_data_with_style(self):
+        import pandas as pd
+
+        empty_df = pd.DataFrame(columns=["x", "y", "style"])
+
+        relplot(
+            data=empty_df,
+            x="x",
+            y="y",
+            style="style",
+        )
     def test_relplot_complex(self, long_df):
 
         for sem in ["hue", "size", "style"]:
