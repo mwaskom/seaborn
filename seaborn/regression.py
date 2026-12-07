@@ -634,6 +634,8 @@ def lmplot(
     if len(markers) != n_markers:
         raise ValueError("markers must be a singleton or a list of markers "
                          "for each level of the hue variable")
+    # Apply lmplot's markers to this layer only.
+    grid_hue_kws = facets.hue_kws
     facets.hue_kws = {"marker": markers}
 
     def update_datalim(data, x, y, ax, **kws):
@@ -653,6 +655,7 @@ def lmplot(
         scatter_kws=scatter_kws, line_kws=line_kws,
     )
     facets.map_dataframe(regplot, x=x, y=y, **regplot_kws)
+    facets.hue_kws = grid_hue_kws
     facets.set_axis_labels(x, y)
 
     # Add a legend
