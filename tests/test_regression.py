@@ -566,17 +566,32 @@ class TestRegressionPlots:
         assert len(ax.lines) == 2
         assert len(ax.collections) == 4
 
-    def test_lmplot_markers(self):
+    @pytest.mark.parametrize("markers, expected", [
+        ("s", ["s", "s"]), (["o", "s"], ["o", "s"]),
+    ])
+    def test_lmplot_markers(self, markers, expected):
 
-        g1 = lm.lmplot(x="x", y="y", data=self.df, hue="h", markers="s")
-        assert g1.hue_kws == {"marker": ["s", "s"]}
+        hue_kws = {"alpha": [.3, .6]}
+        g = lm.lmplot(x="x", y="y", data=self.df, hue="h", markers=markers,
+                      fit_reg=False, facet_kws={"hue_kws": hue_kws})
+        for points, marker in zip(g.ax.collections, expected, strict=True):
+            style = mpl.markers.MarkerStyle(marker)
+            path = style.get_path().transformed(style.get_transform())
+            npt.assert_array_equal(points.get_paths()[0].vertices, path.vertices)
+        assert g.hue_kws == {"alpha": [.3, .6]}
 
-        g2 = lm.lmplot(x="x", y="y", data=self.df, hue="h", markers=["o", "s"])
-        assert g2.hue_kws == {"marker": ["o", "s"]}
+    def test_lmplot_wrong_number_of_markers(self):
 
         with pytest.raises(ValueError):
             lm.lmplot(x="x", y="y", data=self.df, hue="h",
                       markers=["o", "s", "d"])
+
+    def test_lmplot_map_span(self):
+
+        g = lm.lmplot(data=self.df, x="x", y="y", col="h", fit_reg=False)
+        g.map(plt.axvspan, xmin=0, xmax=1)
+        for ax in g.axes.flat:
+            assert len(ax.patches) == 1
 
     def test_lmplot_marker_linewidths(self):
 
