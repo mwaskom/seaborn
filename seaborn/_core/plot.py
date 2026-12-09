@@ -1749,26 +1749,17 @@ class Plotter:
 
         base_legend = None
         for (name, _), (handles, labels) in merged_contents.items():
+            legend_kws = dict(title=name, loc=loc, bbox_to_anchor=(.98, .55))
 
-            legend = mpl.legend.Legend(
-                self._figure,
-                handles,
-                labels,
-                title=name,
-                loc=loc,
-                bbox_to_anchor=(.98, .55),
-            )
-
-            if base_legend:
-                # Matplotlib has no public API for this so it is a bit of a hack.
-                # Ideally we'd define our own legend class with more flexibility,
-                # but that is a lot of work!
+            if base_legend is None:
+                # Register through Matplotlib so users can remove or move the legend.
+                base_legend = self._figure.legend(handles, labels, **legend_kws)
+            else:
+                # Matplotlib has no public API for merging legend sections.
+                legend = mpl.legend.Legend(self._figure, handles, labels, **legend_kws)
                 base_legend_box = base_legend.get_children()[0]
                 this_legend_box = legend.get_children()[0]
                 base_legend_box.get_children().extend(this_legend_box.get_children())
-            else:
-                base_legend = legend
-                self._figure.legends.append(legend)
 
     def _finalize_figure(self, p: Plot) -> None:
 
