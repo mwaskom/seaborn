@@ -392,6 +392,11 @@ def move_legend(obj, loc, **kwargs):
         - :class:`seaborn.FacetGrid` or :class:`seaborn.PairGrid`
         - :class:`matplotlib.axes.Axes` or :class:`matplotlib.figure.Figure`
 
+        For a single-section legend created with :class:`seaborn.objects.Plot`,
+        pass the containing figure, even when the plot was drawn on existing axes.
+        To position it relative to those axes, use ``bbox_transform=ax.transAxes``
+        and a ``bbox_to_anchor`` in axes coordinates.
+
     loc : str or int
         Location argument, as in :meth:`matplotlib.axes.Axes.legend`.
 
