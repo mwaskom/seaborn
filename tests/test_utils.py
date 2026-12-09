@@ -389,6 +389,27 @@ def test_move_legend_matplotlib_objects():
     assert fig.legends[0].get_title().get_text() == new_title
 
 
+def test_move_legend_objects_figure():
+    from seaborn.objects import Dot, Plot
+
+    fig, axs = plt.subplot_mosaic([["left", "right"], ["bottom", "bottom"]])
+    ax = axs["bottom"]
+    data = pd.DataFrame(dict(x=[1, 2, 3], y=[2, 4, 8], group=["A", "A", "B"]))
+    Plot(data, x="x", y="y", color="group").add(Dot()).on(ax).plot()
+
+    assert ax.get_legend() is None
+    old_legend, = fig.legends
+    utils.move_legend(
+        fig, "lower left", bbox_to_anchor=(0, 0), bbox_transform=ax.transAxes,
+    )
+
+    legend, = fig.legends
+    assert legend is not old_legend
+    assert legend.get_title().get_text() == "group"
+    assert [text.get_text() for text in legend.get_texts()] == ["A", "B"]
+    assert_array_equal(legend.get_bbox_to_anchor().p0, ax.transAxes.transform((0, 0)))
+
+
 def test_move_legend_grid_object(long_df):
 
     from seaborn.axisgrid import FacetGrid
