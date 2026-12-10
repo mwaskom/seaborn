@@ -593,17 +593,23 @@ class _DistributionPlotter(VectorPlotter):
                 # Use either fill_between or plot to draw hull of histogram
                 if element == "step":
 
-                    final = hist.iloc[-1]
-                    x = np.append(hist["edges"], final["edges"] + final["widths"])
-                    y = np.append(hist["heights"], final["heights"])
-                    b = np.append(bottom, bottom[-1])
+                    if fill:
+                        final = hist.iloc[-1]
+                        x = np.append(hist["edges"], final["edges"] + final["widths"])
+                        y = np.append(hist["heights"], final["heights"])
+                        b = np.append(bottom, bottom[-1])
 
-                    if self.data_variable == "x":
-                        step = "post"
-                        drawstyle = "steps-post"
-                    else:
                         step = "post"  # fillbetweenx handles mapping internally
-                        drawstyle = "steps-pre"
+                        drawstyle = "steps-post" if self.data_variable == "x" else "steps-pre"
+                    else:
+                        # Close the unfilled step line to its baseline at both
+                        # ends, matching the outline of the filled histogram.
+                        final = hist.iloc[-1]
+                        edges = np.append(hist["edges"], final["edges"] + final["widths"])
+                        x = np.repeat(edges, 2)
+                        y = np.r_[bottom[0], np.repeat(hist["heights"], 2), bottom[-1]]
+                        step = None
+                        drawstyle = None
 
                 elif element == "poly":
 

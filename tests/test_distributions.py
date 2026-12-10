@@ -1679,10 +1679,10 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
 
         x, y = ax2.lines[0].get_xydata().T
 
-        assert_array_equal(x[:-1], bar_edges)
-        assert_array_equal(y[:-1], bar_heights)
-        assert x[-1] == bar_edges[-1] + bar_widths[-1]
-        assert y[-1] == y[-2]
+        edges = np.r_[bar_edges, bar_edges[-1] + bar_widths[-1]]
+
+        assert_array_equal(x, np.repeat(edges, 2))
+        assert_array_equal(y, np.r_[0, np.repeat(bar_heights, 2), 0])
 
     def test_step_fill_xy(self, flat_series):
 
