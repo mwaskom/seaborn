@@ -1696,6 +1696,28 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
 
         assert_array_equal(xverts, yverts[:, ::-1])
 
+    @pytest.mark.parametrize("axis", ["x", "y"])
+    def test_step_no_fill_stacked_baseline(self, axis):
+        _, ax = plt.subplots()
+        histplot(
+            **{axis: [0, 0, 1, 1]},
+            hue=["a", "b", "a", "b"],
+            weights=[2, 1, 4, 3],
+            bins=[0, 1, 2],
+            multiple="stack",
+            element="step",
+            fill=False,
+            ax=ax,
+        )
+
+        paths = [line.get_path().vertices for line in ax.lines]
+        if axis == "y":
+            paths = [path[:, ::-1] for path in paths]
+        edges, heights = max(paths, key=lambda path: path[:, 1].max()).T
+
+        assert_array_equal(edges, [0, 0, 1, 1, 2, 2])
+        assert_array_equal(heights, [1, 3, 3, 7, 7, 3])
+
     def test_step_no_fill_xy(self, flat_series):
 
         f, ax = plt.subplots()
