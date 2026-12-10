@@ -1679,10 +1679,10 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
 
         x, y = ax2.lines[0].get_xydata().T
 
-        assert_array_equal(x[:-1], bar_edges)
-        assert_array_equal(y[:-1], bar_heights)
-        assert x[-1] == bar_edges[-1] + bar_widths[-1]
-        assert y[-1] == y[-2]
+        edges = np.r_[bar_edges, bar_edges[-1] + bar_widths[-1]]
+
+        assert_array_equal(x, np.repeat(edges, 2))
+        assert_array_equal(y, np.r_[0, np.repeat(bar_heights, 2), 0])
 
     def test_step_fill_xy(self, flat_series):
 
@@ -1695,6 +1695,28 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
         yverts = ax.collections[1].get_paths()[0].vertices
 
         assert_array_equal(xverts, yverts[:, ::-1])
+
+    @pytest.mark.parametrize("axis", ["x", "y"])
+    def test_step_no_fill_stacked_baseline(self, axis):
+        _, ax = plt.subplots()
+        histplot(
+            **{axis: [0, 0, 1, 1]},
+            hue=["a", "b", "a", "b"],
+            weights=[2, 1, 4, 3],
+            bins=[0, 1, 2],
+            multiple="stack",
+            element="step",
+            fill=False,
+            ax=ax,
+        )
+
+        paths = [line.get_path().vertices for line in ax.lines]
+        if axis == "y":
+            paths = [path[:, ::-1] for path in paths]
+        edges, heights = max(paths, key=lambda path: path[:, 1].max()).T
+
+        assert_array_equal(edges, [0, 0, 1, 1, 2, 2])
+        assert_array_equal(heights, [1, 3, 3, 7, 7, 3])
 
     def test_step_no_fill_xy(self, flat_series):
 
