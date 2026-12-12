@@ -456,6 +456,26 @@ class TestHeatmap:
         assert mesh.get_linewidths()[0] == 2
         assert tuple(mesh.get_edgecolor()[0]) == c
 
+    def test_matrix_mask_mismatched_columns(self):
+
+        data = pd.DataFrame(
+            [[1, 2], [3, 4]],
+            index=["a", "b"],
+            columns=["x", "y"]
+        )
+
+        mask = pd.DataFrame(
+            [[True, False], [False, True]],
+            index=["a", "b"],
+            columns=["w", "z"]
+        )
+
+        with pytest.raises(
+            ValueError,
+            match="Mask must have the same index and columns as data"
+        ):
+            mat._matrix_mask(data, mask)
+
     def test_square_aspect(self):
 
         ax = mat.heatmap(self.df_norm, square=True)
