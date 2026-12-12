@@ -26,6 +26,16 @@ from ._docstrings import DocstringComponents, _core_docs
 __all__ = ["relplot", "scatterplot", "lineplot"]
 
 
+def _drawstyle_to_step(drawstyle):
+    """Map a matplotlib Line2D drawstyle to the `step` param of fill_between."""
+    return {
+        "steps": "pre",
+        "steps-pre": "pre",
+        "steps-mid": "mid",
+        "steps-post": "post",
+    }.get(drawstyle)
+
+
 _relational_narrative = DocstringComponents(dict(
 
     # ---  Introductory prose
@@ -342,11 +352,18 @@ class _LinePlotter(_RelationalPlotter):
 
                 if self.err_style == "band":
 
+                    band_kws = err_kws.copy()
+                    if orient == "x":
+                        # Make the band follow a stepped line, if one was requested
+                        step = _drawstyle_to_step(line.get_drawstyle())
+                        if step is not None:
+                            band_kws.setdefault("step", step)
+
                     func = {"x": ax.fill_between, "y": ax.fill_betweenx}[orient]
                     func(
                         sub_data[orient],
                         sub_data[f"{other}min"], sub_data[f"{other}max"],
-                        color=line_color, **err_kws
+                        color=line_color, **band_kws
                     )
 
                 elif self.err_style == "bars":

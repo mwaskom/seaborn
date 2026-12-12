@@ -1083,6 +1083,51 @@ class TestLinePlotter(SharedAxesLevelTests, Helpers):
             expected = np.average(pos_df["y"], weights=pos_df["x"])
             assert vals[i] == pytest.approx(expected)
 
+    @pytest.mark.parametrize(
+        "drawstyle,step",
+        [
+            ("default", None),
+            ("steps", "pre"),
+            ("steps-pre", "pre"),
+            ("steps-mid", "mid"),
+            ("steps-post", "post"),
+        ],
+    )
+    def test_err_band_follows_drawstyle(self, drawstyle, step):
+
+        x = np.array([0, 0, 1, 1, 2, 2])
+        y = np.array([0, 2, 1, 3, 5, 7])
+        ax = lineplot(x=x, y=y, errorbar="sd", drawstyle=drawstyle)
+        band = ax.collections[0].get_paths()[0].vertices
+
+        levels = np.unique(x)
+        mean = np.array([y[x == lvl].mean() for lvl in levels])
+        sd = np.array([y[x == lvl].std(ddof=1) for lvl in levels])
+        ref_ax = plt.figure().subplots()
+        ref_ax.fill_between(levels, mean - sd, mean + sd, step=step)
+        expected = ref_ax.collections[0].get_paths()[0].vertices
+
+        assert_array_almost_equal(band, expected)
+
+    def test_err_band_step_from_err_kws(self):
+
+        x = np.array([0, 0, 1, 1, 2, 2])
+        y = np.array([0, 2, 1, 3, 5, 7])
+        ax = lineplot(
+            x=x, y=y, errorbar="sd", drawstyle="steps-post",
+            err_kws={"step": "pre"},
+        )
+        band = ax.collections[0].get_paths()[0].vertices
+
+        levels = np.unique(x)
+        mean = np.array([y[x == lvl].mean() for lvl in levels])
+        sd = np.array([y[x == lvl].std(ddof=1) for lvl in levels])
+        ref_ax = plt.figure().subplots()
+        ref_ax.fill_between(levels, mean - sd, mean + sd, step="pre")
+        expected = ref_ax.collections[0].get_paths()[0].vertices
+
+        assert_array_almost_equal(band, expected)
+
     def test_non_aggregated_data(self):
 
         x = [1, 2, 3, 4]
