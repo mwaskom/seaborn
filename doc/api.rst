@@ -246,8 +246,12 @@ Joint grids
 
 .. _style_api:
 
-Themeing
---------
+Theming
+-------
+
+Use :func:`set_theme` to set the overall appearance of your plots.
+For examples of adjusting the axes style and scaling plot elements separately,
+see the :doc:`aesthetics tutorial <tutorial/aesthetics>`.
 
 .. autosummary::
     :toctree: generated/
