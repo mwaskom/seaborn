@@ -2000,6 +2000,49 @@ class TestHistPlotBivariate:
             scale = len(sub_df) / len(long_df)
             assert_array_equal(mesh_data.data.flat, (density * scale).T.flat)
 
+    @pytest.mark.parametrize("common_norm", [True, False])
+    @pytest.mark.parametrize(
+        "stat", ["probability", "proportion", "percent", "density"],
+    )
+    def test_mesh_common_norm_with_weights(self, common_norm, stat):
+
+        ax = histplot(
+            x=[0, 1, 0, 1], y=[0, 1, 1, 0], hue=["a", "a", "b", "b"],
+            weights=[1, 1, 4, 4], bins=2, stat=stat, common_norm=common_norm,
+        )
+
+        totals = [mesh.get_array().sum() for mesh in ax.collections]
+        if stat == "density":
+            # Each cell covers 0.5 * 0.5 data units.
+            totals = np.array(totals) * .25
+        elif stat == "percent":
+            totals = np.array(totals) / 100
+        expected = [.2, .8] if common_norm else [1, 1]
+        assert totals == pytest.approx(expected)
+
+    @pytest.mark.parametrize(
+        "stat, expected", [("count", [2, 8]), ("frequency", [4, 16])],
+    )
+    def test_mesh_common_norm_weighted_count_and_frequency(self, stat, expected):
+
+        ax = histplot(
+            x=[0, 1, 0, 1], y=[0, 1, 1, 0], hue=["a", "a", "b", "b"],
+            weights=[1, 1, 4, 4], bins=2, stat=stat, common_norm=True,
+        )
+
+        assert [mesh.get_array().sum() for mesh in ax.collections] == expected
+
+    @pytest.mark.filterwarnings("error:.*scalar divide:RuntimeWarning")
+    @pytest.mark.filterwarnings("ignore:.*encountered in divide:RuntimeWarning")
+    def test_mesh_common_norm_weighted_zero_total(self):
+
+        ax = histplot(
+            x=[0, 1, 0, 1], y=[0, 1, 1, 0], hue=["a", "a", "b", "b"],
+            weights=[1, 1, -1, -1], bins=2, stat="probability", common_norm=True,
+        )
+
+        assert [mesh.get_array().sum() for mesh in ax.collections] == [.5, .5]
+
     def test_mesh_unique_norm(self, long_df):
 
         stat = "density"
