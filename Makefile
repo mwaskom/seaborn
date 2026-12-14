@@ -1,4 +1,4 @@
-export SHELL := /bin/bash
+export SHELL := /bin/sh
 
 NPROC := $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
 
