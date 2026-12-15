@@ -1419,7 +1419,12 @@ class Plotter:
         move = layer["move"]
 
         default_grouping_vars = ["col", "row", "group"]  # TODO where best to define?
-        grouping_properties = [v for v in PROPERTIES if v[0] not in "xy"]
+        # Text properties control annotation content and style, not mark identity.
+        text_properties = {"text", "halign", "valign", "offset", "fontsize"}
+        grouping_properties = [
+            v for v in PROPERTIES
+            if v[0] not in "xy" and v not in text_properties
+        ]
 
         pair_variables = p._pair_spec.get("structure", {})
 
