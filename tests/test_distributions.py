@@ -2043,6 +2043,22 @@ class TestHistPlotBivariate:
 
         assert [mesh.get_array().sum() for mesh in ax.collections] == [.5, .5]
 
+    @pytest.mark.parametrize(
+        "stat, expected",
+        [("probability", .5), ("proportion", .5), ("percent", 50), ("density", .5)],
+    )
+    def test_mesh_common_norm_weighted_large_int(self, stat, expected):
+
+        ax = histplot(
+            x=[.5, 1.5], y=[.5, 1.5], hue=["a", "b"],
+            weights=np.array([1 << 62, 1 << 62], dtype=np.int64),
+            bins=([0, 1, 2], [0, 1, 2]), stat=stat, common_norm=True,
+        )
+
+        # Each cell covers 1 * 1 data units, so densities sum to the mass.
+        totals = [mesh.get_array().sum() for mesh in ax.collections]
+        assert totals == pytest.approx([expected, expected])
+
     def test_mesh_unique_norm(self, long_df):
 
         stat = "density"
