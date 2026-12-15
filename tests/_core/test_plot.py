@@ -1028,6 +1028,36 @@ class TestPlotting:
         for i, df in m.passed_data[0].groupby("group"):
             assert_array_equal(df["x"], np.arange(3) + signs[i] * 0.2)
 
+    @pytest.mark.parametrize(
+        "property_, values",
+        [
+            ("text", [1, 2, 3, 4, 5, 6]),
+            ("halign", ["left", "right"] * 3),
+            ("valign", ["top", "bottom"] * 3),
+            ("offset", [1, 2, 3, 4, 5, 6]),
+            ("fontsize", [10, 12, 14, 16, 18, 20]),
+        ],
+    )
+    def test_move_ignores_text_properties(self, property_, values):
+
+        kws = dict(
+            x=["a", "a", "b", "b", "c", "c"],
+            y=[1, 2, 3, 4, 5, 6],
+            color=["x", "y", "x", "y", "x", "y"],
+        )
+
+        m = MockMark()
+        Plot(**kws).add(m, Dodge()).plot()
+        expected = pd.concat(m.passed_data).sort_index()
+
+        m = MockMark()
+        Plot(**kws, **{property_: values}).add(m, Dodge()).plot()
+        actual = pd.concat(m.passed_data).sort_index()
+
+        assert_series_equal(actual["x"], expected["x"])
+        assert_series_equal(actual["width"], expected["width"])
+        assert_array_almost_equal(actual["width"], np.full(6, 0.4))
+
     def test_methods_clone(self, long_df):
 
         p1 = Plot(long_df, "x", "y")
