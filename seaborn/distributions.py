@@ -96,6 +96,13 @@ _param_docs = DocstringComponents.from_nested_components(
 # ==================================================================================== #
 
 
+def _weight_sum(weights):
+    # Sum integer weights as Python ints so large values cannot overflow.
+    if pd.api.types.is_integer_dtype(weights.dtype):
+        return sum(map(int, weights))
+    return weights.sum()
+
+
 class _DistributionPlotter(VectorPlotter):
 
     wide_structure = {"x": "@values", "hue": "@columns"}
@@ -754,9 +761,17 @@ class _DistributionPlotter(VectorPlotter):
         # Now initialize the Histogram estimator
         estimator = Histogram(**estimate_kws)
 
+        # Only these stats normalize away each group's weight in the estimator.
+        weighted_norm_stats = {"probability", "proportion", "percent", "density"}
+        whole_weight = None
+
         # Do pre-compute housekeeping related to multiple groups
         if set(self.variables) - {"x", "y"}:
             all_data = self.comp_data.dropna()
+            if common_norm and estimator.stat in weighted_norm_stats:
+                weights = all_data.get("weights", None)
+                if weights is not None:
+                    whole_weight = _weight_sum(weights)
             if common_bins:
                 estimator.define_bin_params(
                     all_data["x"],
@@ -818,7 +833,11 @@ class _DistributionPlotter(VectorPlotter):
 
             # Apply scaling to normalize across groups
             if estimator.stat != "count" and common_norm:
-                heights *= len(sub_data) / len(all_data)
+                if whole_weight is not None and whole_weight != 0:
+                    heights *= _weight_sum(sub_data["weights"]) / whole_weight
+                else:
+                    # Keep the row-based scaling when a weight ratio is undefined.
+                    heights *= len(sub_data) / len(all_data)
 
             # Define the specific kwargs for this artist
             artist_kws = plot_kws.copy()
