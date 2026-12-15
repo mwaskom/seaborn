@@ -2928,6 +2928,19 @@ class CategoricalFixture:
 
 class TestCatPlot(CategoricalFixture):
 
+    @pytest.mark.parametrize("hue", [None, "group"])
+    @pytest.mark.parametrize("col", [None, "facet"])
+    def test_box_all_missing_values(self, hue, col):
+        data = pd.DataFrame({
+            "category": ["a", "b", "a", "b"],
+            "value": [np.nan] * 4,
+            "group": ["x", "y", "x", "y"],
+            "facet": ["left", "left", "right", "right"],
+        })
+        g = catplot(data=data, x="category", y="value", hue=hue, col=col, kind="box")
+        assert all(len(ax.containers) == 0 for ax in g.axes.flat)
+        plt.close(g.figure)
+
     def test_facet_organization(self):
 
         g = cat.catplot(x="g", y="y", data=self.df)
