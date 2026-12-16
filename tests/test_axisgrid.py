@@ -1327,6 +1327,39 @@ class TestPairGrid:
         for ax in g.diag_axes:
             assert len(ax.collections) == n
 
+    @pytest.mark.parametrize("plot_color, diag_color", [
+        (None, None),
+        ("orange", "green"),
+    ])
+    def test_pairplot_color(self, plot_color, diag_color):
+
+        plot_kws = {} if plot_color is None else {"color": plot_color}
+        diag_kws = {} if diag_color is None else {"color": diag_color}
+        g = ag.pairplot(
+            self.df, vars=["x", "y"], color="purple",
+            plot_kws=plot_kws, diag_kws=diag_kws,
+        )
+
+        scatter_color = g.axes[1, 0].collections[0].get_facecolor()
+        assert_colors_equal(scatter_color, plot_color or "purple")
+        for ax in g.diag_axes:
+            hist_color = ax.patches[0].get_facecolor()
+            assert_colors_equal(hist_color, diag_color or "purple", check_alpha=False)
+
+        assert plot_kws == ({} if plot_color is None else {"color": plot_color})
+        assert diag_kws == ({} if diag_color is None else {"color": diag_color})
+
+    def test_pairplot_color_with_hue(self):
+
+        palette = {"a": "red", "b": "green", "c": "blue"}
+        g = ag.pairplot(
+            self.df, vars=["x", "y"], kind="reg", hue="a", palette=palette,
+            color="purple", plot_kws={"ci": None},
+        )
+
+        for coll, level in zip(g.axes[1, 0].collections, g.hue_names, strict=True):
+            assert_colors_equal(coll.get_facecolor(), palette[level], check_alpha=False)
+
     def test_pairplot_reg(self):
 
         vars = ["x", "y", "z"]
