@@ -3207,6 +3207,8 @@ catplot.__doc__ = dedent("""\
     {margin_titles}
     facet_kws : dict
         Dictionary of other keyword arguments to pass to :class:`FacetGrid`.
+        To control axis sharing, pass ``sharex`` and ``sharey`` directly to
+        :func:`catplot`, not inside this dictionary.
     kwargs : key, value pairings
         Other keyword arguments are passed through to the underlying plotting
         function.
