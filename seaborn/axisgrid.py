@@ -2009,7 +2009,7 @@ Examples
 
 def pairplot(
     data, *,
-    hue=None, hue_order=None, palette=None,
+    hue=None, hue_order=None, palette=None, color=None,
     vars=None, x_vars=None, y_vars=None,
     kind="scatter", diag_kind="auto", markers=None,
     height=2.5, aspect=1, corner=False, dropna=False,
@@ -2042,6 +2042,10 @@ def pairplot(
     palette : dict or seaborn color palette
         Set of colors for mapping the ``hue`` variable. If a dict, keys
         should be values  in the ``hue`` variable.
+    color : matplotlib color
+        Default color for the bivariate and diagonal plots when ``hue``
+        is not assigned. A color specified in ``plot_kws`` or ``diag_kws``
+        overrides this default for the corresponding plots.
     vars : list of variable names
         Variables within ``data`` to use, otherwise use every column with
         a numeric datatype.
@@ -2106,6 +2110,10 @@ def pairplot(
     plot_kws = {} if plot_kws is None else plot_kws.copy()
     diag_kws = {} if diag_kws is None else diag_kws.copy()
     grid_kws = {} if grid_kws is None else grid_kws.copy()
+
+    if hue is None and color is not None:
+        plot_kws.setdefault("color", color)
+        diag_kws.setdefault("color", color)
 
     # Resolve "auto" diag kind
     if diag_kind == "auto":
