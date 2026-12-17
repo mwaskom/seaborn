@@ -1545,11 +1545,11 @@ class TestCoreFunc:
         with pytest.warns(UserWarning, match="Horizontal .+ `y`"):
             assert infer_orient(None, nums, "h") == "x"
 
-        infer_orient(cats, None, require_numeric=False) == "y"
+        assert infer_orient(cats, None, require_numeric=False) == "y"
         with pytest.raises(TypeError, match="Horizontal .+ `x`"):
             infer_orient(cats, None)
 
-        infer_orient(cats, None, require_numeric=False) == "x"
+        assert infer_orient(None, cats, require_numeric=False) == "x"
         with pytest.raises(TypeError, match="Vertical .+ `y`"):
             infer_orient(None, cats)
 
