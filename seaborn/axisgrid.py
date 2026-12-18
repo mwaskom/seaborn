@@ -2304,13 +2304,21 @@ def jointplot(
 
     elif kind.startswith("hex"):
 
-        x_bins = min(_freedman_diaconis_bins(grid.x), 50)
-        y_bins = min(_freedman_diaconis_bins(grid.y), 50)
+        # Both the bin estimator and hexbin need numeric coordinates.
+        def convert_units(axis, values):
+            axis.update_units(values)
+            return axis.convert_units(values)
+
+        x = convert_units(grid.ax_joint.xaxis, grid.x)
+        y = convert_units(grid.ax_joint.yaxis, grid.y)
+        x_bins = min(_freedman_diaconis_bins(x), 50)
+        y_bins = min(_freedman_diaconis_bins(y), 50)
         gridsize = int(np.mean([x_bins, y_bins]))
 
         joint_kws.setdefault("gridsize", gridsize)
         joint_kws.setdefault("cmap", cmap)
-        grid.plot_joint(plt.hexbin, **joint_kws)
+        plt.sca(grid.ax_joint)
+        plt.hexbin(x, y, **joint_kws)
 
         marginal_kws.setdefault("kde", False)
         marginal_kws.setdefault("color", color)
