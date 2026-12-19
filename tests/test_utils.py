@@ -241,6 +241,32 @@ class TestSpineUtils:
         utils.despine(trim=True)
         assert ax.get_yticks().size == 0
 
+    @pytest.mark.parametrize("axis, side", [("x", "bottom"), ("y", "left")])
+    @pytest.mark.parametrize("ticks", [[-2, -1], [4, 5], [-1, 4]])
+    def test_despine_trim_no_visible_ticks(self, axis, side, ticks):
+
+        f, ax = plt.subplots()
+        getattr(ax, f"set_{axis}ticks")(ticks)
+        getattr(ax, f"set_{axis}lim")(0, 3)
+
+        utils.despine(ax=ax, trim=True)
+
+        assert_array_equal(getattr(ax, f"get_{axis}ticks")(), ticks)
+        assert getattr(ax, f"get_{axis}lim")() == (0, 3)
+        assert ax.spines[side].get_bounds() is None
+
+    @pytest.mark.parametrize("axis, side", [("x", "bottom"), ("y", "left")])
+    def test_despine_trim_unsorted_ticks(self, axis, side):
+
+        f, ax = plt.subplots()
+        getattr(ax, f"set_{axis}ticks")([2, -1, 0, 4, 1])
+        getattr(ax, f"set_{axis}lim")(0, 3)
+
+        utils.despine(ax=ax, trim=True)
+
+        assert_array_equal(getattr(ax, f"get_{axis}ticks")(), [2, 0, 1])
+        assert ax.spines[side].get_bounds() == (0, 2)
+
     def test_despine_trim_categorical(self):
 
         f, ax = plt.subplots()
