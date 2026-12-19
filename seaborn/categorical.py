@@ -386,7 +386,11 @@ class _CategoricalPlotter(VectorPlotter):
         """Return True when use of `hue` would cause overlaps."""
         groupers = list({self.orient, "col", "row"} & set(self.variables))
         if "hue" in self.variables:
-            grouped = self.plot_data.groupby(groupers, observed=True, sort=False)
+            # Datetimes in different time zones can share a plotted position.
+            data = self.plot_data
+            if self.var_types.get(self.orient) == "datetime":
+                data = self.comp_data
+            grouped = data.groupby(groupers, observed=True, sort=False)
             return bool(grouped["hue"].nunique(dropna=True).gt(1).any())
         return False
 
@@ -1614,10 +1618,10 @@ def boxplot(
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
 
+    p._attach(ax, log_scale=log_scale)
+
     if dodge == "auto":
         dodge = p._dodge_needed()
-
-    p._attach(ax, log_scale=log_scale)
 
     # Deprecations to remove in v0.14.0.
     hue_order = p._palette_without_hue_backcompat(palette, hue_order)
@@ -1741,10 +1745,10 @@ def violinplot(
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
 
+    p._attach(ax, log_scale=log_scale)
+
     if dodge == "auto":
         dodge = p._dodge_needed()
-
-    p._attach(ax, log_scale=log_scale)
 
     # Deprecations to remove in v0.14.0.
     hue_order = p._palette_without_hue_backcompat(palette, hue_order)
@@ -1929,10 +1933,10 @@ def boxenplot(
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
 
+    p._attach(ax, log_scale=log_scale)
+
     if dodge == "auto":
         dodge = p._dodge_needed()
-
-    p._attach(ax, log_scale=log_scale)
 
     # Deprecations to remove in v0.14.0.
     hue_order = p._palette_without_hue_backcompat(palette, hue_order)
@@ -2358,10 +2362,10 @@ def barplot(
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
 
+    p._attach(ax, log_scale=log_scale)
+
     if dodge == "auto":
         dodge = p._dodge_needed()
-
-    p._attach(ax, log_scale=log_scale)
 
     # Deprecations to remove in v0.14.0.
     hue_order = p._palette_without_hue_backcompat(palette, hue_order)
@@ -2648,10 +2652,10 @@ def countplot(
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
 
+    p._attach(ax, log_scale=log_scale)
+
     if dodge == "auto":
         dodge = p._dodge_needed()
-
-    p._attach(ax, log_scale=log_scale)
 
     # Deprecations to remove in v0.14.0.
     hue_order = p._palette_without_hue_backcompat(palette, hue_order)

@@ -2150,6 +2150,32 @@ class TestBarPlot(SharedAggTests):
         for x_i, bar in zip(x[2:], ax.patches[2:]):
             assert bar.get_x() == approx(x_i)
 
+    @pytest.mark.parametrize("same_instant", [True, False])
+    def test_native_scale_dodge_at_dst_transition(self, same_instant):
+
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
+
+        # The clock reads 01:30 twice on this day.
+        tz = ZoneInfo("America/New_York")
+        local = datetime(2024, 11, 3, 1, 30, tzinfo=tz)
+        if same_instant:
+            other = local.astimezone(timezone.utc)
+        else:
+            other = local.replace(fold=1)
+        times = pd.Series([local, other], dtype=object)
+        ax = barplot(
+            x=times, y=[2, 4], hue=pd.Categorical(["a", "b"]),
+            native_scale=True, errorbar=None, legend=False,
+        )
+
+        left, right = ax.patches
+        width = .8 / 2 if same_instant else .8 / 24
+        assert left.get_width() == approx(width)
+        assert right.get_width() == approx(width)
+        spacing = width if same_instant else 1 / 24
+        assert right.get_x() - left.get_x() == approx(spacing)
+
     def test_native_scale_log_transform_dodged(self):
 
         x, y = [1, 100, 1, 100], [1, 2, 3, 4]
