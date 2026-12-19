@@ -291,7 +291,8 @@ def despine(fig=None, ax=None, top=True, right=True, left=False,
         side.
     trim : bool, optional
         If True, limit spines to the smallest and largest major tick
-        on each non-despined axis.
+        on each non-despined axis. If no major ticks are within the axis
+        limits, leave the ticks and spine bounds unchanged.
 
     Returns
     -------
@@ -352,27 +353,21 @@ def despine(fig=None, ax=None, top=True, right=True, left=False,
         if trim:
             # clip off the parts of the spines that extend past major ticks
             xticks = np.asarray(ax_i.get_xticks())
-            if xticks.size:
-                firsttick = np.compress(xticks >= min(ax_i.get_xlim()),
-                                        xticks)[0]
-                lasttick = np.compress(xticks <= max(ax_i.get_xlim()),
-                                       xticks)[-1]
-                ax_i.spines['bottom'].set_bounds(firsttick, lasttick)
-                ax_i.spines['top'].set_bounds(firsttick, lasttick)
-                newticks = xticks.compress(xticks <= lasttick)
-                newticks = newticks.compress(newticks >= firsttick)
+            xmin, xmax = sorted(ax_i.get_xlim())
+            newticks = xticks[(xmin <= xticks) & (xticks <= xmax)]
+            if newticks.size:
+                bounds = newticks.min(), newticks.max()
+                ax_i.spines['bottom'].set_bounds(*bounds)
+                ax_i.spines['top'].set_bounds(*bounds)
                 ax_i.set_xticks(newticks)
 
             yticks = np.asarray(ax_i.get_yticks())
-            if yticks.size:
-                firsttick = np.compress(yticks >= min(ax_i.get_ylim()),
-                                        yticks)[0]
-                lasttick = np.compress(yticks <= max(ax_i.get_ylim()),
-                                       yticks)[-1]
-                ax_i.spines['left'].set_bounds(firsttick, lasttick)
-                ax_i.spines['right'].set_bounds(firsttick, lasttick)
-                newticks = yticks.compress(yticks <= lasttick)
-                newticks = newticks.compress(newticks >= firsttick)
+            ymin, ymax = sorted(ax_i.get_ylim())
+            newticks = yticks[(ymin <= yticks) & (yticks <= ymax)]
+            if newticks.size:
+                bounds = newticks.min(), newticks.max()
+                ax_i.spines['left'].set_bounds(*bounds)
+                ax_i.spines['right'].set_bounds(*bounds)
                 ax_i.set_yticks(newticks)
 
 
