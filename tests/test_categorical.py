@@ -2008,6 +2008,26 @@ class TestBarPlot(SharedAggTests):
             assert same_color(bar.get_facecolor(), f"C{i // 2}")
 
     @pytest.mark.parametrize("orient", ["x", "y"])
+    def test_hue_dodged_after_formatting(self, orient):
+
+        groups = pd.Categorical(
+            ["Jan-1", "Jan-2"], categories=["Jan-1", "Jan-2", "Feb-1"]
+        )
+        other = {"x": "y", "y": "x"}[orient]
+        ax = barplot(
+            **{orient: groups, other: [2, 4]}, hue=["early", "late"],
+            formatter=lambda s: s[:3], saturation=1, errorbar=None, legend=False,
+        )
+
+        thickness = {"x": "width", "y": "height"}[orient]
+        assert len(ax.patches) == 2
+        for i, bar in enumerate(ax.patches):
+            width = getattr(bar, f"get_{thickness}")()
+            assert width == approx(.4)
+            assert getattr(bar, f"get_{orient}")() + width / 2 == approx(i * .4 - .2)
+            assert same_color(bar.get_facecolor(), f"C{i}")
+
+    @pytest.mark.parametrize("orient", ["x", "y"])
     def test_hue_dodged_with_missing_hue(self, orient):
 
         groups = pd.Categorical(["a", "a", "b"], categories=list("abcd"))

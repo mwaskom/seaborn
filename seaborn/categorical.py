@@ -1611,12 +1611,11 @@ def boxplot(
     if p.plot_data.empty:
         return ax
 
-    if dodge == "auto":
-        # Needs to be before scale_categorical changes the coordinate series dtype
-        dodge = p._dodge_needed()
-
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
+
+    if dodge == "auto":
+        dodge = p._dodge_needed()
 
     p._attach(ax, log_scale=log_scale)
 
@@ -1739,12 +1738,11 @@ def violinplot(
     if p.plot_data.empty:
         return ax
 
-    if dodge == "auto":
-        # Needs to be before scale_categorical changes the coordinate series dtype
-        dodge = p._dodge_needed()
-
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
+
+    if dodge == "auto":
+        dodge = p._dodge_needed()
 
     p._attach(ax, log_scale=log_scale)
 
@@ -1928,12 +1926,11 @@ def boxenplot(
     if p.plot_data.empty:
         return ax
 
-    if dodge == "auto":
-        # Needs to be before scale_categorical changes the coordinate series dtype
-        dodge = p._dodge_needed()
-
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
+
+    if dodge == "auto":
+        dodge = p._dodge_needed()
 
     p._attach(ax, log_scale=log_scale)
 
@@ -2358,12 +2355,11 @@ def barplot(
     if p.plot_data.empty:
         return ax
 
-    if dodge == "auto":
-        # Needs to be before scale_categorical changes the coordinate series dtype
-        dodge = p._dodge_needed()
-
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
+
+    if dodge == "auto":
+        dodge = p._dodge_needed()
 
     p._attach(ax, log_scale=log_scale)
 
@@ -2649,12 +2645,11 @@ def countplot(
     if p.plot_data.empty:
         return ax
 
-    if dodge == "auto":
-        # Needs to be before scale_categorical changes the coordinate series dtype
-        dodge = p._dodge_needed()
-
     if p.var_types.get(p.orient) == "categorical" or not native_scale:
         p.scale_categorical(p.orient, order=order, formatter=formatter)
+
+    if dodge == "auto":
+        dodge = p._dodge_needed()
 
     p._attach(ax, log_scale=log_scale)
 
