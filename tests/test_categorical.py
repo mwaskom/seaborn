@@ -1966,10 +1966,18 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_width() == approx(0.8)
             assert same_color(bar.get_facecolor(), f"C{i // 2}")
 
-    def test_hue_matched_by_name(self):
+    @pytest.mark.parametrize(
+        "categories", [None, list("abc"), list("abcd")],
+        ids=["list", "categorical", "unused_category"],
+    )
+    def test_hue_matched_by_name(self, categories):
 
         data = {"x": ["a", "b", "c"], "y": [1, 2, 3]}
+        if categories is not None:
+            data["x"] = pd.Categorical(data["x"], categories=categories)
+
         ax = barplot(data, x="x", y="y", hue="x", saturation=1)
+        assert len(ax.patches) == len(data["y"])
         for i, bar in enumerate(ax.patches):
             assert bar.get_x() + bar.get_width() / 2 == approx(i)
             assert bar.get_y() == 0
@@ -1977,13 +1985,17 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_width() == approx(0.8)
             assert same_color(bar.get_facecolor(), f"C{i}")
 
-    def test_hue_dodged(self):
+    @pytest.mark.parametrize("unused_categories", [False, True])
+    def test_hue_dodged(self, unused_categories):
 
         x = ["a", "b", "a", "b"]
+        if unused_categories:
+            x = pd.Categorical(x, categories=["a", "b", "c", "d"])
         y = [1, 2, 3, 4]
         hue = ["x", "x", "y", "y"]
 
         ax = barplot(x=x, y=y, hue=hue, saturation=1, legend=False)
+        assert len(ax.patches) == len(y)
         for i, bar in enumerate(ax.patches):
             sign = 1 if i // 2 else -1
             assert (
@@ -1994,6 +2006,47 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_height() == y[i]
             assert bar.get_width() == approx(0.8 / 2)
             assert same_color(bar.get_facecolor(), f"C{i // 2}")
+
+    @pytest.mark.parametrize("orient", ["x", "y"])
+    def test_hue_dodged_after_formatting(self, orient):
+
+        groups = pd.Categorical(
+            ["Jan-1", "Jan-2"], categories=["Jan-1", "Jan-2", "Feb-1"]
+        )
+        other = {"x": "y", "y": "x"}[orient]
+        ax = barplot(
+            **{orient: groups, other: [2, 4]}, hue=["early", "late"],
+            formatter=lambda s: s[:3], saturation=1, errorbar=None, legend=False,
+        )
+
+        thickness = {"x": "width", "y": "height"}[orient]
+        assert len(ax.patches) == 2
+        for i, bar in enumerate(ax.patches):
+            width = getattr(bar, f"get_{thickness}")()
+            assert width == approx(.4)
+            assert getattr(bar, f"get_{orient}")() + width / 2 == approx(i * .4 - .2)
+            assert same_color(bar.get_facecolor(), f"C{i}")
+
+    @pytest.mark.parametrize("orient", ["x", "y"])
+    def test_hue_dodged_with_missing_hue(self, orient):
+
+        groups = pd.Categorical(["a", "a", "b"], categories=list("abcd"))
+        hue = pd.Categorical(
+            ["east", "west", None], categories=["east", "west", "unused"]
+        )
+        data = {"group": groups, "value": [1, 2, 3], "hue": hue}
+        other = {"x": "y", "y": "x"}[orient]
+        ax = barplot(
+            data, **{orient: "group", other: "value"}, hue="hue",
+            errorbar=None, legend=False,
+        )
+
+        thickness = {"x": "width", "y": "height"}[orient]
+        width = 0.8 / 3
+        assert len(ax.patches) == 2
+        for bar, center in zip(ax.patches, [-width, 0]):
+            assert getattr(bar, f"get_{thickness}")() == approx(width)
+            assert getattr(bar, f"get_{orient}")() + width / 2 == approx(center)
 
     def test_gap(self):
 
@@ -2096,6 +2149,32 @@ class TestBarPlot(SharedAggTests):
             assert bar.get_x() + bar.get_width() == approx(x_i)
         for x_i, bar in zip(x[2:], ax.patches[2:]):
             assert bar.get_x() == approx(x_i)
+
+    @pytest.mark.parametrize("same_instant", [True, False])
+    def test_native_scale_dodge_at_dst_transition(self, same_instant):
+
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
+
+        # The clock reads 01:30 twice on this day.
+        tz = ZoneInfo("America/New_York")
+        local = datetime(2024, 11, 3, 1, 30, tzinfo=tz)
+        if same_instant:
+            other = local.astimezone(timezone.utc)
+        else:
+            other = local.replace(fold=1)
+        times = pd.Series([local, other], dtype=object)
+        ax = barplot(
+            x=times, y=[2, 4], hue=pd.Categorical(["a", "b"]),
+            native_scale=True, errorbar=None, legend=False,
+        )
+
+        left, right = ax.patches
+        width = .8 / 2 if same_instant else .8 / 24
+        assert left.get_width() == approx(width)
+        assert right.get_width() == approx(width)
+        spacing = width if same_instant else 1 / 24
+        assert right.get_x() - left.get_x() == approx(spacing)
 
     def test_native_scale_log_transform_dodged(self):
 
