@@ -574,8 +574,8 @@ class Plot:
 
     def pair(
         self,
-        x: VariableSpecList = None,
-        y: VariableSpecList = None,
+        x: VariableSpecList | str = None,
+        y: VariableSpecList | str = None,
         wrap: int | None = None,
         cross: bool = True,
     ) -> Plot:
@@ -584,8 +584,10 @@ class Plot:
 
         Parameters
         ----------
-        x, y : sequence(s) of data vectors or identifiers
-            Variables that will define the grid of subplots.
+        x, y : sequence(s) of data vectors or identifiers, or regex string
+            Variables that will define the grid of subplots. A string is a regular
+            expression searched against string column and named index labels in the
+            global data source. Matches retain their source order.
         wrap : int
             When using only `x` or `y`, "wrap" subplots across a two-dimensional grid
             with this many columns (when using `x`) or rows (when using `y`).
@@ -607,7 +609,21 @@ class Plot:
 
         axes = {"x": [] if x is None else x, "y": [] if y is None else y}
         for axis, arg in axes.items():
-            if isinstance(arg, (str, int)):
+            if isinstance(arg, str):
+                pattern = re.compile(arg)
+                source = self._data.source_data
+                names = list(source) if source is not None else []
+                if isinstance(source, DataFrame):
+                    names += [name for name in source.index.names if name is not None]
+                matches = list(dict.fromkeys(
+                    name for name in names
+                    if isinstance(name, str) and pattern.search(name)
+                ))
+                if not matches:
+                    err = f"No variables matched the pattern for `{axis}`: {arg!r}"
+                    raise ValueError(err)
+                axes[axis] = matches
+            elif isinstance(arg, int):
                 err = f"You must pass a sequence of variable keys to `{axis}`"
                 raise TypeError(err)
 
