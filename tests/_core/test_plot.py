@@ -1,4 +1,5 @@
 import io
+import re
 import xml
 import functools
 import itertools
@@ -1528,7 +1529,33 @@ class TestPairInterface:
         p = Plot(long_df)
         err = "You must pass a sequence of variable keys to `y`"
         with pytest.raises(TypeError, match=err):
-            p.pair(x=["x", "y"], y="z")
+            p.pair(x=["x", "y"], y=1)
+
+    def test_regex_pairing(self):
+        df = pd.DataFrame({"bill_a": [1, 2], "other": [3, 4], "bill_b": [5, 6]})
+        p = Plot(df).pair(x="^bill_", y="other$").plot()
+        self.check_pair_grid(p, ["bill_a", "bill_b"], ["other"])
+
+    def test_regex_mapping_and_index(self):
+        data = {"v2": [1, 2], "v1": [3, 4], 10: [5, 6]}
+        p = Plot(data).pair(x="^v").plot()
+        self.check_pair_grid(p, ["v2", "v1"], [None])
+        df = pd.DataFrame(data, index=pd.Index([0, 1], name="v_index"))
+        p = Plot(df).pair(x="^v").plot()
+        self.check_pair_grid(p, ["v2", "v1", "v_index"], [None])
+
+    def test_regex_no_match(self):
+        with pytest.raises(ValueError, match="No variables matched.*`x`"):
+            Plot({"a": [1]}).pair(x="missing")
+
+    def test_regex_invalid(self):
+        with pytest.raises(re.error, match="unterminated"):
+            Plot({"a": [1]}).pair(x="[")
+
+    def test_regex_non_cross_length(self):
+        p = Plot({"a1": [1], "a2": [2], "b1": [3]})
+        with pytest.raises(ValueError, match="Lengths of the `x` and `y` lists"):
+            p.pair(x="^a", y="^b", cross=False)
 
     @pytest.mark.parametrize("dim", ["x", "y"])
     def test_single_dimension(self, long_df, dim):
