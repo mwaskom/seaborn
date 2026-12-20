@@ -6,6 +6,7 @@ import pytest
 from numpy.testing import assert_array_equal
 
 from seaborn._core.groupby import GroupBy
+from seaborn._core.scales import Continuous
 from seaborn._stats.counting import Hist, Count
 
 
@@ -202,6 +203,69 @@ class TestHist:
         out = h(long_df, *triple_args)
         for _, out_part in out.groupby("a"):
             assert out_part["y"].sum() == pytest.approx(100)
+
+    def test_density_common_norm(self):
+
+        df = pd.DataFrame({
+            "x": [1, 2] * 5 + [1, 2] * 50,
+            "group": ["small"] * 10 + ["large"] * 100,
+        })
+        args = GroupBy(["group"]), "x", {"x": Continuous()}
+
+        out = Hist(stat="density", common_norm=True)(df, *args)
+        assert (out["y"] * out["space"]).sum() == pytest.approx(1)
+        areas = {
+            group: (part["y"] * part["space"]).sum()
+            for group, part in out.groupby("group")
+        }
+        assert areas["small"] == pytest.approx(10 / 110)
+        assert areas["large"] == pytest.approx(100 / 110)
+
+        out = Hist(stat="density", common_norm=False)(df, *args)
+        for _, part in out.groupby("group"):
+            assert (part["y"] * part["space"]).sum() == pytest.approx(1)
+
+    def test_density_common_norm_cumulative(self):
+
+        df = pd.DataFrame({
+            "x": [1, 2] * 5 + [1, 2] * 50,
+            "group": ["small"] * 10 + ["large"] * 100,
+        })
+        args = GroupBy(["group"]), "x", {"x": Continuous()}
+        out = Hist(stat="density", common_norm=True, cumulative=True)(df, *args)
+        maxima = {
+            group: part["y"].max() for group, part in out.groupby("group")
+        }
+        assert maxima["small"] == pytest.approx(10 / 110)
+        assert maxima["large"] == pytest.approx(100 / 110)
+
+    def test_density_common_norm_weighted_variable_bins(self):
+
+        df = pd.DataFrame({
+            "x": [0.5, 2.0, 0.5, 2.0],
+            "weight": [1.0, 1.0, 3.0, 3.0],
+            "group": ["small", "small", "large", "large"],
+        })
+        args = GroupBy(["group"]), "x", {"x": Continuous()}
+        out = Hist(stat="density", bins=[0, 1, 3], common_norm=True)(df, *args)
+        assert (out["y"] * out["space"]).sum() == pytest.approx(1)
+        areas = {
+            group: (part["y"] * part["space"]).sum()
+            for group, part in out.groupby("group")
+        }
+        assert areas["small"] == pytest.approx(0.25)
+        assert areas["large"] == pytest.approx(0.75)
+
+    def test_density_empty_group(self):
+
+        df = pd.DataFrame({
+            "x": [1.0, 2.0, np.nan, np.nan],
+            "group": ["full", "full", "empty", "empty"],
+        })
+        args = GroupBy(["group"]), "x", {"x": Continuous()}
+        out = Hist(stat="density", common_norm=False)(df, *args)
+        empty = out[out["group"] == "empty"]
+        assert (empty["y"] == 0).all()
 
     def test_common_norm_warning(self, long_df, triple_args):
 

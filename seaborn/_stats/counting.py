@@ -172,23 +172,26 @@ class Hist(Stat):
         vals = data[orient]
         weights = data.get("weight", None)
 
-        density = self.stat == "density"
-        hist, edges = np.histogram(vals, **bin_kws, weights=weights, density=density)
+        hist, edges = np.histogram(vals, **bin_kws, weights=weights)
 
         width = np.diff(edges)
         center = edges[:-1] + width / 2
 
         return pd.DataFrame({orient: center, "count": hist, "space": width})
 
-    def _normalize(self, data):
+    def _normalize(self, data, total=None):
 
-        hist = data["count"]
+        hist = data["count"].astype(float)
+        if total is None:
+            total = hist.sum()
         if self.stat == "probability" or self.stat == "proportion":
-            hist = hist.astype(float) / hist.sum()
+            hist = hist / total if total else hist * 0
         elif self.stat == "percent":
-            hist = hist.astype(float) / hist.sum() * 100
+            hist = hist / total * 100 if total else hist * 0
+        elif self.stat == "density":
+            hist = hist / (total * data["space"]) if total else hist * 0
         elif self.stat == "frequency":
-            hist = hist.astype(float) / data["space"]
+            hist = hist / data["space"]
 
         if self.cumulative:
             if self.stat in ["density", "frequency"]:
@@ -218,15 +221,33 @@ class Hist(Stat):
                 data, self._get_bins_and_eval, orient, groupby, scale_type,
             )
 
-        if not grouping_vars or self.common_norm is True:
+        if not grouping_vars:
             data = self._normalize(data)
+        elif self.common_norm is True:
+            # Normalize across all groups, but cumulate within each group
+            total = data["count"].sum()
+            data = GroupBy(grouping_vars).apply(data, self._normalize, total)
+        elif self.common_norm is False:
+            data = GroupBy(grouping_vars).apply(data, self._normalize)
         else:
-            if self.common_norm is False:
-                norm_groupby = GroupBy(grouping_vars)
-            else:
-                norm_groupby = GroupBy(self.common_norm)
-                self._check_grouping_vars("common_norm", grouping_vars)
-            data = norm_groupby.apply(data, self._normalize)
+            self._check_grouping_vars("common_norm", grouping_vars)
+            norm_vars = [var for var in self.common_norm if var in grouping_vars]
+            if not norm_vars:
+                total = data["count"].sum()
+                data = GroupBy(grouping_vars).apply(
+                    data, self._normalize, total
+                )
+                other = {"x": "y", "y": "x"}[orient]
+                return data.assign(**{other: data[self.stat]})
+            totals = data.groupby(norm_vars, observed=False)["count"].sum()
+
+            def normalize_group(part):
+                key = tuple(part[var].iloc[0] for var in norm_vars)
+                if len(key) == 1:
+                    key = key[0]
+                return self._normalize(part, totals.loc[key])
+
+            data = GroupBy(grouping_vars).apply(data, normalize_group)
 
         other = {"x": "y", "y": "x"}[orient]
         return data.assign(**{other: data[self.stat]})
