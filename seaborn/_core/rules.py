@@ -70,6 +70,10 @@ def variable_type(
     if isinstance(getattr(vector, 'dtype', None), pd.CategoricalDtype):
         return VarType("categorical")
 
+    # Binary and nonbinary numbers have the same type in this case.
+    if boolean_type == "numeric" and pd.api.types.is_numeric_dtype(vector):
+        return VarType("numeric")
+
     # Special-case all-na data, which is always "numeric"
     if pd.isna(vector).all():
         return VarType("numeric")

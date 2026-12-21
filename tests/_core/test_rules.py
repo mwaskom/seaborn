@@ -74,6 +74,15 @@ def test_variable_type():
     assert variable_type(s.astype(object)) == "datetime"
 
 
+def test_variable_type_nullable_binary():
+
+    s = pd.Series([0, 1, pd.NA], dtype="Int64")
+    assert variable_type(s) == "numeric"
+    assert variable_type(s, boolean_type="boolean") == "boolean"
+    assert variable_type(s, boolean_type="boolean", strict_boolean=True) == "numeric"
+    assert variable_type(s.astype("category")) == "categorical"
+
+
 def test_categorical_order():
 
     x = pd.Series(["a", "c", "c", "b", "a", "d"])
