@@ -16,7 +16,7 @@ except ImportError:
 
 from . import utils
 from . import algorithms as algo
-from .axisgrid import FacetGrid, _facet_docs
+from .axisgrid import FacetGrid, _facet_docs, _with_fig_kws
 
 
 __all__ = ["lmplot", "regplot", "residplot"]
@@ -587,11 +587,10 @@ def lmplot(
     units=None, seed=None, order=1, logistic=False, lowess=False,
     robust=False, logx=False, x_partial=None, y_partial=None,
     truncate=True, x_jitter=None, y_jitter=None, scatter_kws=None,
-    line_kws=None, facet_kws=None,
+    line_kws=None, facet_kws=None, fig_kws=None,
 ):
 
-    if facet_kws is None:
-        facet_kws = {}
+    facet_kws = _with_fig_kws(facet_kws, fig_kws)
 
     def facet_kw_deprecation(key, val):
         msg = (
@@ -730,6 +729,7 @@ lmplot.__doc__ = dedent("""\
     {truncate}
     {xy_jitter}
     {scatter_line_kws}
+    {fig_kws}
     facet_kws : dict
         Dictionary of keyword arguments for :class:`FacetGrid`.
 
