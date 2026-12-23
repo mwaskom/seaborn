@@ -34,6 +34,23 @@ _param_docs = DocstringComponents.from_nested_components(
 )
 
 
+def _create_figure(figsize, fig_kws):
+    """Create a figure with the grid's default size and user options."""
+    kws = {} if fig_kws is None else fig_kws.copy()
+    kws.setdefault("figsize", figsize)
+    return plt.figure(**kws)
+
+
+def _with_fig_kws(grid_kws, fig_kws):
+    """Combine grid and figure options without modifying caller dictionaries."""
+    kws = {} if grid_kws is None else grid_kws.copy()
+    if fig_kws is not None:
+        if "fig_kws" in kws:
+            raise ValueError("Pass fig_kws either directly or in the grid keywords")
+        kws["fig_kws"] = fig_kws
+    return kws
+
+
 class _BaseGrid:
     """Base class for grids of subplots."""
 
@@ -358,6 +375,12 @@ _facet_docs = dict(
         the last column. This option is experimental and may not work in all
         cases.\
     """),
+    fig_kws=dedent("""\
+    fig_kws : dict
+        Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+        The computed figure size is used unless ``figsize`` is provided.
+        Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+    """),
     facet_kws=dedent("""\
     facet_kws : dict
         Additional parameters passed to :class:`FacetGrid`.
@@ -375,7 +398,7 @@ class FacetGrid(Grid):
         row_order=None, col_order=None, hue_order=None, hue_kws=None,
         dropna=False, legend_out=True, despine=True,
         margin_titles=False, xlim=None, ylim=None, subplot_kws=None,
-        gridspec_kws=None,
+        gridspec_kws=None, fig_kws=None,
     ):
 
         super().__init__()
@@ -450,7 +473,7 @@ class FacetGrid(Grid):
         # --- Initialize the subplot grid
 
         with _disable_autolayout():
-            fig = plt.figure(figsize=figsize)
+            fig = _create_figure(figsize, fig_kws)
 
         if col_wrap is None:
 
@@ -593,6 +616,7 @@ class FacetGrid(Grid):
         {share_xy}
         {height}
         {aspect}
+        {fig_kws}
         {palette}
         {{row,col,hue}}_order : lists
             Order for the levels of the faceting variables. By default, this
@@ -617,6 +641,11 @@ class FacetGrid(Grid):
             :class:`matplotlib.gridspec.GridSpec`
             (via :meth:`matplotlib.figure.Figure.subplots`).
             Ignored if ``col_wrap`` is not ``None``.
+
+        fig_kws : dict
+            Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+            Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+            The computed size is used unless ``figsize`` is provided.
 
         See Also
         --------
@@ -1192,6 +1221,7 @@ class PairGrid(Grid):
         self, data, *, hue=None, vars=None, x_vars=None, y_vars=None,
         hue_order=None, palette=None, hue_kws=None, corner=False, diag_sharey=True,
         height=2.5, aspect=1, layout_pad=.5, despine=True, dropna=False,
+        fig_kws=None,
     ):
         """Initialize the plot figure and PairGrid object.
 
@@ -1231,6 +1261,11 @@ class PairGrid(Grid):
             Remove the top and right spines from the plots.
         dropna : boolean
             Drop missing values from the data before plotting.
+
+        fig_kws : dict
+            Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+            Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+            The computed size is used unless ``figsize`` is provided.
 
         See Also
         --------
@@ -1277,7 +1312,7 @@ class PairGrid(Grid):
         figsize = len(x_vars) * height * aspect, len(y_vars) * height
 
         with _disable_autolayout():
-            fig = plt.figure(figsize=figsize)
+            fig = _create_figure(figsize, fig_kws)
 
         axes = fig.subplots(len(y_vars), len(x_vars),
                             sharex="col", sharey="row",
@@ -1689,11 +1724,11 @@ class JointGrid(_BaseGrid):
         x=None, y=None, hue=None,
         height=6, ratio=5, space=.2,
         palette=None, hue_order=None, hue_norm=None,
-        dropna=False, xlim=None, ylim=None, marginal_ticks=False,
+        dropna=False, xlim=None, ylim=None, marginal_ticks=False, fig_kws=None,
     ):
 
         # Set up the subplot grid
-        f = plt.figure(figsize=(height, height))
+        f = _create_figure((height, height), fig_kws)
         gs = plt.GridSpec(ratio + 1, ratio + 1)
 
         ax_joint = f.add_subplot(gs[1:, :-1])
@@ -1971,6 +2006,10 @@ Parameters
 ----------
 {params.core.data}
 {params.core.xy}
+fig_kws : dict
+    Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+    Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+    The computed size is used unless ``figsize`` is provided.
 height : number
     Size of each side of the figure in inches (it will be square).
 ratio : number
@@ -2013,7 +2052,7 @@ def pairplot(
     vars=None, x_vars=None, y_vars=None,
     kind="scatter", diag_kind="auto", markers=None,
     height=2.5, aspect=1, corner=False, dropna=False,
-    plot_kws=None, diag_kws=None, grid_kws=None, size=None,
+    plot_kws=None, diag_kws=None, grid_kws=None, size=None, fig_kws=None,
 ):
     """Plot pairwise relationships in a dataset.
 
@@ -2067,6 +2106,10 @@ def pairplot(
         grid, making this a "corner" plot.
     dropna : boolean
         Drop missing values from the data before plotting.
+    fig_kws : dict
+        Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+        Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+        The computed size is used unless ``figsize`` is provided.
     {plot, diag, grid}_kws : dicts
         Dictionaries of keyword arguments. ``plot_kws`` are passed to the
         bivariate plotting function, ``diag_kws`` are passed to the univariate
@@ -2106,6 +2149,7 @@ def pairplot(
     plot_kws = {} if plot_kws is None else plot_kws.copy()
     diag_kws = {} if diag_kws is None else diag_kws.copy()
     grid_kws = {} if grid_kws is None else grid_kws.copy()
+    grid_kws = _with_fig_kws(grid_kws, fig_kws)
 
     # Resolve "auto" diag kind
     if diag_kind == "auto":
@@ -2185,7 +2229,7 @@ def jointplot(
     data=None, *, x=None, y=None, hue=None, kind="scatter",
     height=6, ratio=5, space=.2, dropna=False, xlim=None, ylim=None,
     color=None, palette=None, hue_order=None, hue_norm=None, marginal_ticks=False,
-    joint_kws=None, marginal_kws=None,
+    joint_kws=None, marginal_kws=None, fig_kws=None,
     **kwargs
 ):
     # Avoid circular imports
@@ -2244,7 +2288,7 @@ def jointplot(
         data=data, x=x, y=y, hue=hue,
         palette=palette, hue_order=hue_order, hue_norm=hue_norm,
         dropna=dropna, height=height, ratio=ratio, space=space,
-        xlim=xlim, ylim=ylim, marginal_ticks=marginal_ticks,
+        xlim=xlim, ylim=ylim, marginal_ticks=marginal_ticks, fig_kws=fig_kws,
     )
 
     if grid.hue is not None:
@@ -2356,6 +2400,10 @@ Parameters
 {params.core.hue}
 kind : {{ "scatter" | "kde" | "hist" | "hex" | "reg" | "resid" }}
     Kind of plot to draw. See the examples for references to the underlying functions.
+fig_kws : dict
+    Additional keyword arguments passed to :func:`matplotlib.pyplot.figure`.
+    Use ``num`` and ``clear=True`` to reuse and clear an existing figure.
+    The computed size is used unless ``figsize`` is provided.
 height : numeric
     Size of the figure (it will be square).
 ratio : numeric

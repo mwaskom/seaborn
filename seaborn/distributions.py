@@ -24,6 +24,7 @@ from ._stats.counting import Hist
 from .axisgrid import (
     FacetGrid,
     _facet_docs,
+    _with_fig_kws,
 )
 from .utils import (
     remove_na,
@@ -2102,7 +2103,7 @@ def displot(
     palette=None, hue_order=None, hue_norm=None, color=None,
     # Faceting parameters
     col_wrap=None, row_order=None, col_order=None,
-    height=5, aspect=1, facet_kws=None,
+    height=5, aspect=1, facet_kws=None, fig_kws=None,
     **kwargs,
 ):
 
@@ -2138,8 +2139,7 @@ def displot(
     col_name = p.variables.get("col")
     row_name = p.variables.get("row")
 
-    if facet_kws is None:
-        facet_kws = {}
+    facet_kws = _with_fig_kws(facet_kws, fig_kws)
 
     g = FacetGrid(
         data=grid_data, row=row_name, col=col_name,
@@ -2334,6 +2334,7 @@ rug_kws : dict
 {params.facets.height}
 {params.facets.aspect}
 {params.facets.facet_kws}
+{params.facets.fig_kws}
 kwargs
     Other keyword arguments are documented with the relevant axes-level function:
 
