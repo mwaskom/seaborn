@@ -1784,6 +1784,43 @@ class TestLabelVisibility:
         assert all(t.get_visible() for t in ax.get_xticklabels())
         assert all(t.get_visible() for t in ax.get_yticklabels())
 
+    @pytest.mark.parametrize("wrap", [None, 3])
+    def test_tick_label_sides(self, wrap):
+
+        p = (
+            Plot()
+            .facet(col=["a", "b", "c", "d"], wrap=wrap)
+            .theme({
+                "xtick.labelbottom": False, "xtick.labeltop": True,
+                "ytick.labelleft": False, "ytick.labelright": True,
+            })
+            .plot()
+        )
+        for sub in p._subplots:
+            ax = sub["ax"]
+            for axis, side in [(ax.xaxis, "top"), (ax.yaxis, "right")]:
+                ticks = axis.get_major_ticks()
+                assert ticks
+                for tick in ticks:
+                    assert not tick.label1.get_visible()
+                    assert tick.label2.get_visible() == sub[side]
+
+    def test_tick_label_sides_paired(self, long_df):
+
+        p = (
+            Plot(long_df)
+            .pair(x=["x", "y", "z"], wrap=2)
+            .share(x=True)
+            .theme({"xtick.labelbottom": False, "xtick.labeltop": True})
+            .plot()
+        )
+        for sub in p._subplots:
+            ticks = sub["ax"].xaxis.get_major_ticks()
+            assert ticks
+            for tick in ticks:
+                assert not tick.label1.get_visible()
+                assert tick.label2.get_visible()
+
     @pytest.mark.parametrize(
         "facet_kws,pair_kws", [({"col": "b"}, {}), ({}, {"x": ["x", "y", "f"]})]
     )
