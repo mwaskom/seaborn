@@ -475,6 +475,36 @@ class TestHeatmap:
             bad_df_mask = pd.DataFrame(self.rs.randn(4, 8) > 0)
             mat._matrix_mask(self.df_norm, bad_df_mask)
 
+        data = pd.DataFrame(
+            [[1, 2], [3, 4]], index=["a", "b"], columns=["x", "y"]
+        )
+        mismatched_masks = [
+            # Same index, different columns
+            pd.DataFrame(
+                [[True, False], [False, True]],
+                index=["a", "b"],
+                columns=["w", "z"],
+            ),
+            # Different index, same columns
+            pd.DataFrame(
+                [[True, False], [False, True]],
+                index=["c", "d"],
+                columns=["x", "y"],
+            ),
+            # Different index and columns
+            pd.DataFrame(
+                [[True, False], [False, True]],
+                index=["c", "d"],
+                columns=["w", "z"],
+            ),
+        ]
+        for bad_mask in mismatched_masks:
+            with pytest.raises(
+                ValueError,
+                match="Mask must have the same index and columns as data",
+            ):
+                mat._matrix_mask(data, bad_mask)
+
     def test_missing_data_mask(self):
 
         data = pd.DataFrame(np.arange(4, dtype=float).reshape(2, 2))
