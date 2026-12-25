@@ -658,7 +658,7 @@ class Continuous(ContinuousBase):
 
         log_base = symlog_thresh = None
         if isinstance(trans, str):
-            m = re.match(r"^log(\d*)", trans)
+            m = re.match(r"^log(\d*)$", trans)
             if m is not None:
                 log_base = float(m[1] or 10)
             m = re.match(r"symlog(\d*)", trans)
