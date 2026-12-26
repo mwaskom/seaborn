@@ -51,6 +51,8 @@ MPL_QUAL_PALS = {
     "Accent": 8, "Paired": 12,
     "Pastel1": 9, "Pastel2": 8, "Dark2": 8,
 }
+# Reversed versions of the qualitative colormaps are qualitative too
+MPL_QUAL_PALS.update({f"{k}_r": v for k, v in MPL_QUAL_PALS.items()})
 
 
 QUAL_PALETTE_SIZES = MPL_QUAL_PALS.copy()
