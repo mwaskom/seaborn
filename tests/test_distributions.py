@@ -2055,6 +2055,17 @@ class TestHistPlotBivariate:
                 _DistributionPlotter()._cmap_from_color(colors[i]).colors,
             )
 
+    @pytest.mark.parametrize("hue", [None, "c"])
+    def test_mesh_color_norm(self, long_df, hue):
+
+        norm = mpl.colors.LogNorm(vmin=1, vmax=10)
+        ax = histplot(long_df, x="x", y="y", hue=hue, norm=norm)
+
+        assert ax.collections
+        for mesh in ax.collections:
+            assert mesh.norm is norm
+            assert mesh.get_clim() == (1, 10)
+
     def test_color_limits(self, long_df):
 
         f, (ax1, ax2, ax3) = plt.subplots(3)
