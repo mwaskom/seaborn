@@ -195,6 +195,20 @@ class TestColorPalettes:
         pal_long = palettes.mpl_palette("Set2", 10)
         assert pal_full == pal_long[:8]
 
+    def test_cbrewer_qual_reversed(self):
+
+        pal_forward = palettes.mpl_palette("Set1", 9)
+        pal_reverse = palettes.mpl_palette("Set1_r", 3)
+        assert pal_reverse == pal_forward[::-1][:3]
+
+        pal_short = palettes.mpl_palette("Set2_r", 4)
+        pal_long = palettes.mpl_palette("Set2_r", 10)
+        assert pal_short == pal_long[:4]
+        assert len(pal_long) == 8
+
+        pal = palettes.color_palette("Paired_r")
+        assert len(pal) == palettes.QUAL_PALETTE_SIZES["Paired"]
+
     def test_mpl_reversal(self):
 
         pal_forward = palettes.mpl_palette("BuPu", 6)

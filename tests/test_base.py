@@ -217,6 +217,14 @@ class TestHueMapping:
         assert m.lookup_table == expected_lookup_table
         assert m.map_type == "categorical"
 
+        # Test reversed qualitative palette specified for numeric data
+        palette = "Set1_r"
+        expected_colors = color_palette(palette, n_colors=len(levels))
+        expected_lookup_table = dict(zip(levels, expected_colors))
+        m = HueMapping(p, palette=palette)
+        assert m.lookup_table == expected_lookup_table
+        assert m.map_type == "categorical"
+
     def test_hue_map_numeric(self, long_df):
 
         vals = np.concatenate([np.linspace(0, 1, 256), [-.1, 1.1, np.nan]])
