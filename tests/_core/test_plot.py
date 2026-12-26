@@ -781,10 +781,10 @@ class TestPlotting:
             long_df, m, data_vars, split_var, split_col, split_keys
         )
 
-    def test_two_grouping_variables(self, long_df):
+    @pytest.mark.parametrize("split_cols", [["a", "b"], ["a_cat", "s_cat"]])
+    def test_two_grouping_variables(self, long_df, split_cols):
 
         split_vars = ["color", "group"]
-        split_cols = ["a", "b"]
         data_vars = {"y": "z", **{var: col for var, col in zip(split_vars, split_cols)}}
 
         m = MockMark()
