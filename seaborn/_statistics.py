@@ -154,9 +154,8 @@ class KDE:
         kde = self._fit(x, weights)
 
         if self.cumulative:
-            s_0 = support[0]
             density = np.array([
-                kde.integrate_box_1d(s_0, s_i) for s_i in support
+                kde.integrate_box_1d(-np.inf, s_i) for s_i in support
             ])
         else:
             density = kde(support)
@@ -174,11 +173,11 @@ class KDE:
         if self.cumulative:
 
             grid1, grid2 = support
-            density = np.zeros((grid1.size, grid2.size))
-            p0 = grid1.min(), grid2.min()
+            density = np.zeros((grid2.size, grid1.size))
+            p0 = -np.inf, -np.inf
             for i, xi in enumerate(grid1):
                 for j, xj in enumerate(grid2):
-                    density[i, j] = kde.integrate_box(p0, (xi, xj))
+                    density[j, i] = kde.integrate_box(p0, (xi, xj))
 
         else:
 

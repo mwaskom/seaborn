@@ -164,6 +164,18 @@ class TestKDE:
         assert density[0, 0] == pytest.approx(0, abs=1e-2)
         assert density[-1, -1] == pytest.approx(1, abs=1e-2)
 
+    @pytest.mark.skipif(_no_scipy, reason="Test requires scipy")
+    def test_bivariate_cumulative_orientation(self, rng):
+
+        x, y = rng.normal(0, 1, (2, 50))
+        kde = KDE(gridsize=20, cumulative=True)
+        density, (xx, yy) = kde(x, y + 2 * x)
+
+        # Rows follow y and columns follow x, as in the density that is not cumulative
+        full = KDE()._fit([x, y + 2 * x])
+        expected = full.integrate_box((-np.inf, -np.inf), (xx[5], yy[12]))
+        assert density[12, 5] == pytest.approx(expected, abs=1e-3)
+
 
 class TestHistogram(DistributionFixtures):
 
