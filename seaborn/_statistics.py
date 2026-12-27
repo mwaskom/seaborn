@@ -567,7 +567,10 @@ class WeightedAggregator:
             def error_func(x, w):
                 return np.average(x, weights=w)
 
-            boots = bootstrap(vals, weights, func=error_func, **self.boot_kws)
+            units = data.get("units", None)
+            boots = bootstrap(
+                vals, weights, units=units, func=error_func, **self.boot_kws
+            )
             err_min, err_max = _percentile_interval(boots, self.error_level)
 
         else:
