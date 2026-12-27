@@ -163,7 +163,9 @@ class KDE(Stat):
         except np.linalg.LinAlgError:
             return empty
 
-        grouping_vars = [x for x in grouping_vars if data[x].nunique() > 1]
+        grouping_vars = [
+            x for x in grouping_vars if x != "weight" and data[x].notna().any()
+        ]
         if not grouping_vars:
             return self._fit_and_evaluate(data, orient, support)
         groupby = GroupBy(grouping_vars)
