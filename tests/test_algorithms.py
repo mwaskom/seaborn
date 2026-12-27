@@ -170,3 +170,10 @@ def test_nanaware_func_warning(random):
     with pytest.warns(UserWarning, match="Data contain nans but"):
         boots = algo.bootstrap(x, func="ptp")
     assert np.isnan(boots).any()
+
+
+def test_bootstrap_datetime_min():
+    dates = np.array(["2024-01-01", "2024-02-01"], dtype="datetime64[D]")
+    actual = algo.bootstrap(dates, func="min", n_boot=10, seed=0)
+    expected = algo.bootstrap(dates, func=np.min, n_boot=10, seed=0)
+    assert_array_equal(actual, expected)

@@ -1,5 +1,6 @@
 """Algorithms to support fitting routines in seaborn plotting functions."""
 import numpy as np
+import pandas as pd
 import warnings
 
 
@@ -69,7 +70,7 @@ def bootstrap(*args, **kwargs):
         f = getattr(np, func)
 
         # Try to use nan-aware version of function if necessary
-        missing_data = np.isnan(np.sum(np.column_stack(args)))
+        missing_data = any(pd.isna(a).any() for a in args)
 
         if missing_data and not func.startswith("nan"):
             nanf = getattr(np, f"nan{func}", None)
