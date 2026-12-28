@@ -1333,11 +1333,13 @@ class TestExceptions:
 class TestFacetInterface:
 
     @pytest.fixture(scope="class", params=["row", "col"])
-    def dim(self, request):
+    @classmethod
+    def dim(cls, request):
         return request.param
 
     @pytest.fixture(scope="class", params=["reverse", "subset", "expand"])
-    def reorder(self, request):
+    @classmethod
+    def reorder(cls, request):
         return {
             "reverse": lambda x: x[::-1],
             "subset": lambda x: x[:-1],

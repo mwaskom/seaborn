@@ -239,12 +239,11 @@ class _HeatMapper:
             normlize = mpl.colors.Normalize(center - vrange, center + vrange)
             cmin, cmax = normlize([vmin, vmax])
             cc = np.linspace(cmin, cmax, 256)
-            self.cmap = mpl.colors.ListedColormap(self.cmap(cc))
-            self.cmap.set_bad(bad)
-            if under_set:
-                self.cmap.set_under(under)
-            if over_set:
-                self.cmap.set_over(over)
+            self.cmap = mpl.colors.ListedColormap(self.cmap(cc)).with_extremes(
+                bad=bad,
+                under=under if under_set else None,
+                over=over if over_set else None,
+            )
 
     def _annotate_heatmap(self, ax, mesh):
         """Add textual labels with the value in each cell."""

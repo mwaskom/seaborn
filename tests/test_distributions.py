@@ -1149,7 +1149,7 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
 
     @pytest.mark.parametrize(
         "element,fill",
-        itertools.product(["bars", "step", "poly"], [True, False]),
+        list(itertools.product(["bars", "step", "poly"], [True, False])),
     )
     def test_color(self, long_df, element, fill):
 
