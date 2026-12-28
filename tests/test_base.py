@@ -9,7 +9,7 @@ from numpy.testing import assert_array_equal, assert_array_almost_equal
 from pandas.testing import assert_frame_equal
 
 from seaborn.axisgrid import FacetGrid
-from seaborn._compat import get_colormap, get_converter
+from seaborn._compat import get_colormap
 from seaborn._base import (
     SemanticMapping,
     HueMapping,
@@ -1130,14 +1130,14 @@ class TestVectorPlotter:
         _, ax = plt.subplots()
         p = VectorPlotter(data=long_df, variables={"x": "x", "y": "t"})
         p._attach(ax)
-        assert get_converter(ax.xaxis) is None
-        assert "Date" in get_converter(ax.yaxis).__class__.__name__
+        assert ax.xaxis.get_converter() is None
+        assert "Date" in ax.yaxis.get_converter().__class__.__name__
 
         _, ax = plt.subplots()
         p = VectorPlotter(data=long_df, variables={"x": "a", "y": "y"})
         p._attach(ax)
-        assert "CategoryConverter" in get_converter(ax.xaxis).__class__.__name__
-        assert get_converter(ax.yaxis) is None
+        assert "CategoryConverter" in ax.xaxis.get_converter().__class__.__name__
+        assert ax.yaxis.get_converter() is None
 
     def test_attach_facets(self, long_df):
 

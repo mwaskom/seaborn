@@ -23,7 +23,6 @@ from seaborn._marks.base import Mark
 from seaborn._stats.base import Stat
 from seaborn._marks.dot import Dot
 from seaborn._stats.aggregation import Agg
-from seaborn.utils import _version_predates
 
 assert_vector_equal = functools.partial(
     # TODO do we care about int/float dtype consistency?
@@ -1769,11 +1768,7 @@ class TestPairInterface:
 class TestLabelVisibility:
 
     def has_xaxis_labels(self, ax):
-        if _version_predates(mpl, "3.10"):
-            # They made it labelbottom in 3.10?
-            return ax.xaxis.get_tick_params()["labelleft"]
-        else:
-            return ax.xaxis.get_tick_params()["labelbottom"]
+        return ax.xaxis.get_tick_params()["labelbottom"]
 
     def test_single_subplot(self, long_df):
 
