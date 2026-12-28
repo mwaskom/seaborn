@@ -1783,6 +1783,23 @@ class TestJointPlot:
         assert g.ax_marg_x.patches
         assert g.ax_marg_y.patches
 
+    @pytest.mark.parametrize("var", ["x", "y"])
+    def test_hex_datetime(self, var):
+
+        dates = pd.date_range("2023-01-01", periods=5, unit="ns")
+        data = dict(x=np.arange(5), y=np.arange(5))
+        data[var] = dates
+        g = ag.jointplot(kind="hex", **data)
+        g.figure.canvas.draw()
+
+        assert_array_equal(getattr(g, var), dates)
+        axis = getattr(g.ax_joint, f"{var}axis")
+        assert isinstance(axis.get_major_locator(), mpl.dates.DateLocator)
+        offsets = g.ax_joint.collections[0].get_offsets()[:, "xy".index(var)]
+        npt.assert_allclose(
+            [offsets.min(), offsets.max()], mpl.dates.date2num(dates[[0, -1]])
+        )
+
     def test_kde(self, long_df):
 
         g1 = ag.jointplot(data=long_df, x="x", y="y", kind="kde")
