@@ -55,7 +55,7 @@ class TestCategoricalPlotterNew:
 
     @pytest.mark.parametrize(
         "func,kwargs",
-        itertools.product(
+        list(itertools.product(
             PLOT_FUNCS,
             [
                 {"x": "x", "y": "a"},
@@ -63,7 +63,7 @@ class TestCategoricalPlotterNew:
                 {"x": "y"},
                 {"y": "x"},
             ],
-        ),
+        )),
     )
     def test_axis_labels(self, long_df, func, kwargs):
 
@@ -792,7 +792,7 @@ class TestStripPlot(SharedScatterTests):
 
     @pytest.mark.parametrize(
         "orient,jitter",
-        itertools.product(["v", "h"], [True, .1]),
+        list(itertools.product(["v", "h"], [True, .1])),
     )
     def test_jitter(self, long_df, orient, jitter):
 
