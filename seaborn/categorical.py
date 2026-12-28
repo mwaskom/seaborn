@@ -26,7 +26,6 @@ from seaborn.utils import (
     _get_patch_legend_artist,
     _get_transform_functions,
     _scatter_legend_artist,
-    _version_predates,
 )
 from seaborn._compat import groupby_apply_include_groups
 from seaborn._statistics import (
@@ -690,13 +689,7 @@ class _CategoricalPlotter(VectorPlotter):
                 whiskerprops=whiskerprops,
                 flierprops=flierprops,
                 capprops=capprops,
-                # Added in matplotlib 3.10; see below
-                # orientation=orientation
-                **(
-                    {"vert": orientation == "vertical"}
-                    if _version_predates(mpl, "3.10.0")
-                    else {"orientation": orientation}
-                ),
+                orientation=orientation,
                 capwidths=capwidth,
             )
             boxplot_kws = {**default_kws, **plot_kws}

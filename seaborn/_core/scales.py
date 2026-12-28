@@ -36,7 +36,6 @@ from pandas import Series
 
 from seaborn._core.rules import categorical_order
 from seaborn._core.typing import Default, default
-from seaborn.utils import _version_predates
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -94,9 +93,7 @@ class Scale:
                     axis.set_minor_locator(minor_locator)
                 axis.set_major_formatter(major_formatter)
 
-        return (InternalScale(axis, (forward, inverse))
-                if _version_predates(mpl, '3.11.0rc1')
-                else InternalScale((forward, inverse)))
+        return InternalScale((forward, inverse))
 
     def _spacing(self, x: Series) -> float:
         space = self._spacer(x)
@@ -288,8 +285,7 @@ class Nominal(Scale):
                 #     axis.set_minor_locator(minor_locator)
                 # axis.set_major_formatter(major_formatter)
 
-        mpl_scale = (CatScale(axis) if _version_predates(mpl, '3.11.0rc1')
-                     else CatScale())
+        mpl_scale = CatScale()
         if axis is None:
             axis = PseudoAxis(mpl_scale)
 
