@@ -224,6 +224,7 @@ class TestColor(DataFixtures):
             ("viridis", "num", Continuous),  # Based on variable type
             ("viridis", "bool", Boolean),  # Based on variable type
             ("muted", "num", Nominal),  # Based on qualitative palette
+            ("Set1_r", "num", Nominal),  # Based on reversed qualitative palette
             (["r", "g", "b"], "num", Nominal),  # Based on list palette
             ({2: "r", 4: "g", 8: "b"}, "num", Nominal),  # Based on dict palette
             (("r", "b"), "num", Continuous),  # Based on tuple / variable type
