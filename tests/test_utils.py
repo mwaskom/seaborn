@@ -1,8 +1,10 @@
 """Tests for seaborn utility functions."""
 import re
+import time
 import tempfile
 from types import ModuleType
 from urllib.request import urlopen
+from urllib.error import HTTPError
 from http.client import HTTPException
 
 import numpy as np
@@ -61,6 +63,27 @@ def _network(t=None, url="https://github.com"):
             f.close()
             return t(*args, **kwargs)
     return wrapper
+
+
+def _retry_transient(func, *, attempts=5, backoff=1.0):
+    """Call `func`, retrying with exponential backoff on transient HTTP errors.
+
+    The example data host intermittently rejects requests with a 5xx (or 429)
+    response when CI runs many jobs in parallel. Other errors are raised immediately.
+    If the error persists after all attempts, the test is skipped rather than failed.
+
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return func()
+        except HTTPError as err:
+            if err.code != 429 and not 500 <= err.code < 600:
+                raise
+            if attempt == attempts:
+                pytest.skip(
+                    f"Persistent network error after {attempts} attempts: {err}"
+                )
+        time.sleep(backoff * 2 ** (attempt - 1))
 
 
 def test_ci_to_errsize():
@@ -453,7 +476,7 @@ def test_move_legend_with_labels(long_df):
 
 
 def check_load_dataset(name):
-    ds = load_dataset(name, cache=False)
+    ds = _retry_transient(lambda: load_dataset(name, cache=False))
     assert isinstance(ds, pd.DataFrame)
 
 
@@ -461,7 +484,7 @@ def check_load_cached_dataset(name):
     # Test the caching using a temporary file.
     with tempfile.TemporaryDirectory() as tmpdir:
         # download and cache
-        ds = load_dataset(name, cache=True, data_home=tmpdir)
+        ds = _retry_transient(lambda: load_dataset(name, cache=True, data_home=tmpdir))
 
         # use cached version
         ds2 = load_dataset(name, cache=True, data_home=tmpdir)
@@ -512,6 +535,46 @@ def test_load_cached_datasets():
         # does not get in effect, so we need to call explicitly
         # yield check_load_dataset, name
         check_load_cached_dataset(name)
+
+
+def _http_error(code, msg="Backend.max_conn reached"):
+    return HTTPError(DATASET_NAMES_URL, code, msg, hdrs=None, fp=None)
+
+
+def test_load_dataset_retries(monkeypatch, tmp_path):
+    # Simulate the example data host rejecting the first two requests with a 503
+    attempts = []
+
+    def fake_urlretrieve(url, path):
+        attempts.append(url)
+        if len(attempts) < 3:
+            raise _http_error(503)
+        with open(path, "w") as f:
+            f.write("x,y\n1,2\n")
+
+    monkeypatch.setattr(utils, "urlretrieve", fake_urlretrieve)
+    monkeypatch.setattr(utils, "get_dataset_names", lambda: ["x"])
+    monkeypatch.setattr(time, "sleep", lambda delay: None)
+
+    def load():
+        return load_dataset("x", cache=True, data_home=tmp_path)
+
+    assert_frame_equal(_retry_transient(load), pd.DataFrame({"x": [1], "y": [2]}))
+    assert len(attempts) == 3
+
+
+def test_retry_transient_gives_up(monkeypatch):
+    monkeypatch.setattr(time, "sleep", lambda delay: None)
+
+    calls = []
+
+    def unavailable():
+        calls.append(None)
+        raise _http_error(503)
+
+    with pytest.raises(pytest.skip.Exception, match="503"):
+        _retry_transient(unavailable, attempts=3)
+    assert len(calls) == 3
 
 
 def test_relative_luminance():
