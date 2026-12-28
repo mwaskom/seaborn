@@ -3134,7 +3134,7 @@ def catplot(
     else:
         show_legend = bool(legend)
     if show_legend:
-        g.add_legend(title=p.variables.get("hue"), label_order=hue_order)
+        g.add_legend(title=p.variables.get("hue"))
 
     if data is not None:
         # Replace the dataframe on the FacetGrid for any subsequent maps

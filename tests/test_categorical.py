@@ -20,7 +20,7 @@ from seaborn import categorical as cat
 
 from seaborn._base import categorical_order
 from seaborn._compat import get_colormap, get_legend_handles
-from seaborn._testing import assert_plots_equal
+from seaborn._testing import assert_legends_equal, assert_plots_equal
 from seaborn.categorical import (
     _CategoricalPlotter,
     Beeswarm,
@@ -3141,6 +3141,49 @@ class TestCatPlot(CategoricalFixture):
 
         g2 = catplot(self.df, x="g", y="y", hue="g", legend=True)
         assert g2._legend is not None
+
+    @pytest.mark.parametrize(
+        "hue,hue_order,palette,expected_labels",
+        [
+            ("s", [4, 8], None, ["2", "4", "8"]),
+            ("s_cat", [8, 4], None, ["8", "4"]),
+            ("s", [8, 4], "Set2", ["8", "4"]),
+            ("b", ["p", "m"], None, ["p", "m"]),
+        ],
+    )
+    def test_legend_hue_order(self, long_df, hue, hue_order, palette, expected_labels):
+
+        kws = dict(
+            data=long_df, x="a", y="y", hue=hue, hue_order=hue_order, palette=palette
+        )
+        ax = boxplot(**kws, ax=plt.figure().subplots())
+        g = catplot(**kws, kind="box")
+
+        leg = g._legend
+        assert [t.get_text() for t in leg.get_texts()] == expected_labels
+        assert_legends_equal(ax.get_legend(), leg)
+        for handle in get_legend_handles(leg):
+            assert handle.get_alpha() != 0
+
+    def test_legend_hue_order_strip(self, long_df):
+
+        kws = dict(data=long_df, x="a", y="y", hue="s_cat", hue_order=[8, 4])
+        ax = stripplot(**kws, ax=plt.figure().subplots())
+        g = catplot(**kws, kind="strip")
+
+        assert [t.get_text() for t in g._legend.get_texts()] == ["8", "4"]
+        assert_legends_equal(ax.get_legend(), g._legend)
+
+    def test_legend_hue_order_brief(self, long_df):
+
+        kws = dict(data=long_df, x="a", y="y", hue="x", hue_order=[2, 4, 6])
+        ax = boxplot(**kws, ax=plt.figure().subplots())
+        g = catplot(**kws, kind="box")
+
+        assert [t.get_text() for t in g._legend.get_texts()] == [
+            t.get_text() for t in ax.get_legend().get_texts()
+        ]
+        assert_legends_equal(ax.get_legend(), g._legend)
 
     def test_weights_warning(self, long_df):
 
