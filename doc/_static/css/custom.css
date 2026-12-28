@@ -126,6 +126,13 @@ html[data-theme=light] .highlight .kc {
   }
 }
 
+/* Keep figures proportional when notebook-output images with fixed inline
+   dimensions are scaled down to fit narrow screens */
+.bd-article img {
+  max-width: 100%;
+  height: auto !important;
+}
+
 /* Let the logo fill the full navbar height (theme adds vertical padding) */
 .navbar-brand {
   padding: 0;
