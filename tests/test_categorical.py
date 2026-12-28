@@ -2928,6 +2928,18 @@ class CategoricalFixture:
 
 class TestCatPlot(CategoricalFixture):
 
+    @pytest.mark.parametrize("var", ["x", "y"])
+    def test_univariate_facet_order(self, var):
+
+        order = ["b", "a"]
+        g = cat.catplot(
+            data=self.df, **{var: "y"}, kind="violin", inner=None,
+            col="g", col_order=order, order=order,
+        )
+        assert g.col_names == order
+        for ax in g.axes.flat:
+            assert len(ax.collections) == 1
+
     def test_facet_organization(self):
 
         g = cat.catplot(x="g", y="y", data=self.df)
