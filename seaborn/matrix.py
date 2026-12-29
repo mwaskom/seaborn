@@ -713,10 +713,11 @@ class ClusterGrid(Grid):
 
         self._figure = plt.figure(figsize=figsize)
 
+        color_data = self.data2d if pivot_kws is not None else data
         self.row_colors, self.row_color_labels = \
-            self._preprocess_colors(data, row_colors, axis=0)
+            self._preprocess_colors(color_data, row_colors, axis=0)
         self.col_colors, self.col_color_labels = \
-            self._preprocess_colors(data, col_colors, axis=1)
+            self._preprocess_colors(color_data, col_colors, axis=1)
 
         try:
             row_dendrogram_ratio, col_dendrogram_ratio = dendrogram_ratio
