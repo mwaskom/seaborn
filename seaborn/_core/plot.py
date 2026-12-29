@@ -25,7 +25,7 @@ from PIL import Image
 
 from seaborn._marks.base import Mark
 from seaborn._stats.base import Stat
-from seaborn._core.data import PlotData
+from seaborn._core.data import PlotData, handle_data_source
 from seaborn._core.moves import Move
 from seaborn._core.scales import Scale
 from seaborn._core.subplots import Subplots
@@ -345,13 +345,21 @@ class Plot:
             err = "Plot() accepts no more than 3 positional arguments (data, x, y)."
             raise TypeError(err)
 
+        first = args[0]
         if (
-            isinstance(args[0], (abc.Mapping, pd.DataFrame))
-            or hasattr(args[0], "to_pandas")
+            not isinstance(first, (abc.Mapping, pd.DataFrame))
+            and hasattr(first, "to_pandas")
         ):
+            try:
+                first = handle_data_source(first)
+            except TypeError:
+                # Some vectors also implement to_pandas(). Keep them as x.
+                pass
+
+        if isinstance(first, (abc.Mapping, pd.DataFrame)):
             if data is not None:
                 raise TypeError("`data` given by both name and position.")
-            data, args = args[0], args[1:]
+            data, args = first, args[1:]
 
         if len(args) == 2:
             x, y = args
