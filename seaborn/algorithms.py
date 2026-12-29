@@ -103,8 +103,23 @@ def bootstrap(*args, **kwargs):
 
 def _structured_bootstrap(args, n_boot, units, func, func_kwargs, integers):
     """Resample units instead of datapoints."""
-    unique_units = np.unique(units)
+    unique_units, counts = np.unique(units, return_counts=True)
     n_units = len(unique_units)
+
+    # Balanced designs can draw all within-unit indices at once. Keep the
+    # original observation order within each unit and share draws across args.
+    if (n_units and units.shape == (len(args[0]),)
+            and (counts == counts[0]).all() and (units == units).all()):
+        size = counts[0]
+        groups = np.argsort(units, kind="stable").reshape(n_units, size)
+        boot_dist = []
+        for i in range(int(n_boot)):
+            selected = integers(0, n_units, n_units, dtype=np.intp)
+            within = integers(0, size, (n_units, size), dtype=np.intp)
+            rows = groups[selected[:, None], within].ravel()
+            sample = [a.take(rows, axis=0) for a in args]
+            boot_dist.append(func(*sample, **func_kwargs))
+        return np.array(boot_dist)
 
     args = [[a[units == unit] for unit in unique_units] for a in args]
 
