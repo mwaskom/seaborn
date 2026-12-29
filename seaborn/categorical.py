@@ -1352,6 +1352,26 @@ class _CategoricalAggPlotter(_CategoricalPlotter):
 
     flat_structure = {"x": "@index", "y": "@values"}
 
+    def _set_count_stat(self, stat):
+
+        _check_argument("stat", ["count", "percent", "probability", "proportion"], stat)
+        count_axis = {"x": "y", "y": "x"}[self.orient]
+        self.variables[count_axis] = stat
+        self.plot_data[count_axis] = 1
+        if stat == "count":
+            return
+
+        # Normalize across all facets, using only observations that produce bars.
+        data = self.plot_data
+        keep = data.notna().all(axis=1)
+        keep &= ~data[self.orient].isin([np.inf, -np.inf])
+        for var, levels in self.var_levels.items():
+            if var in self.variables and levels is not None:
+                keep &= data[var].isin(levels)
+        n = keep.sum()
+        if n:
+            self.plot_data[count_axis] = (100 if stat == "percent" else 1) / n
+
 
 _categorical_docs = dict(
 
@@ -2660,15 +2680,7 @@ def countplot(
     p.map_hue(palette=palette, order=hue_order, norm=hue_norm, saturation=saturation)
     color = _default_color(ax.bar, hue, color, kwargs, saturation)
 
-    count_axis = {"x": "y", "y": "x"}[p.orient]
-    if p.input_format == "wide":
-        p.plot_data[count_axis] = 1
-
-    _check_argument("stat", ["count", "percent", "probability", "proportion"], stat)
-    p.variables[count_axis] = stat
-    if stat != "count":
-        denom = 100 if stat == "percent" else 1
-        p.plot_data[count_axis] /= len(p.plot_data) / denom
+    p._set_count_stat(stat)
 
     aggregator = EstimateAggregator("sum", errorbar=None)
 
@@ -3079,15 +3091,7 @@ def catplot(
 
         aggregator = EstimateAggregator("sum", errorbar=None)
 
-        count_axis = {"x": "y", "y": "x"}[p.orient]
-        p.plot_data[count_axis] = 1
-
-        stat_options = ["count", "percent", "probability", "proportion"]
-        stat = _check_argument("stat", stat_options, kwargs.pop("stat", "count"))
-        p.variables[count_axis] = stat
-        if stat != "count":
-            denom = 100 if stat == "percent" else 1
-            p.plot_data[count_axis] /= len(p.plot_data) / denom
+        p._set_count_stat(kwargs.pop("stat", "count"))
 
         gap = kwargs.pop("gap", 0)
         fill = kwargs.pop("fill", True)
