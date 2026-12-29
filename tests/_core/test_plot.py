@@ -178,6 +178,19 @@ class TestInit:
         p = Plot(mock_long_df, x="x")
         assert_frame_equal(p._data.source_data, long_df)
 
+    @pytest.mark.parametrize("with_data", [False, True])
+    def test_positional_vector_with_to_pandas(self, long_df, with_data):
+
+        class Vector(pd.Series):
+            def to_pandas(self):
+                return pd.Series(self)
+
+        x = Vector(long_df["a"])
+        data = long_df if with_data else None
+        p = Plot(x, data=data, y="b" if with_data else long_df["b"])
+        assert p._data.source_data is data
+        assert p._data.source_vars["x"] is x
+
     def test_positional_too_many(self, long_df):
 
         err = r"Plot\(\) accepts no more than 3 positional arguments \(data, x, y\)"
