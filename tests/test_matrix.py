@@ -799,9 +799,13 @@ class TestClustermap:
         kws = self.default_kws.copy()
         kws['pivot_kws'] = dict(index='numbers', columns='letters',
                                 values='value')
+        kws['row_colors'] = pd.Series(self.row_colors, index=df_norm.index)
+        kws['col_colors'] = pd.Series(self.col_colors, index=df_norm.columns)
         cg = mat.ClusterGrid(df_long, **kws)
 
         pdt.assert_frame_equal(cg.data2d, df_norm)
+        npt.assert_array_equal(cg.row_colors, self.row_colors)
+        npt.assert_array_equal(cg.col_colors, self.col_colors)
 
     def test_colors_input(self):
         kws = self.default_kws.copy()
