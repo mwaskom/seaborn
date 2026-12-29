@@ -780,12 +780,15 @@ class _DistributionPlotter(VectorPlotter):
         if pthresh is not None and common_color_norm:
             thresh = self._quantile_to_level(full_heights, pthresh)
 
-        plot_kws.setdefault("vmin", 0)
+        plot_kws.setdefault("vmin", 0 if plot_kws.get("norm") is None else None)
         if common_color_norm:
             if pmax is not None:
                 vmax = self._quantile_to_level(full_heights, pmax)
             else:
-                vmax = plot_kws.pop("vmax", max(map(np.max, full_heights)))
+                vmax = plot_kws.pop(
+                "vmax", None if plot_kws.get("norm") is not None
+                else max(map(np.max, full_heights)),
+            )
         else:
             vmax = None
 
