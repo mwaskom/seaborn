@@ -1630,8 +1630,10 @@ class Plotter:
                         yield subplot_keys, axes_df.copy(), view["ax"]
                     continue
 
+                # The loop below supplies all keys. Including unobserved groups
+                # can mix up categorical keys in pandas 3.0 (pandas-dev/pandas#66893).
                 grouped_df = axes_df.groupby(
-                    grouping_vars, sort=False, as_index=False, observed=False,
+                    grouping_vars, sort=False, as_index=False, observed=True,
                 )
 
                 for key in itertools.product(*grouping_keys):
