@@ -143,8 +143,9 @@ class KDE(Stat):
             return empty
 
         if self.cumulative:
-            s_0 = support[0]
-            density = np.array([kde.integrate_box_1d(s_0, s_i) for s_i in support])
+            density = np.array([
+                kde.integrate_box_1d(-np.inf, s_i) for s_i in support
+            ])
         else:
             density = kde(support)
 

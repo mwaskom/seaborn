@@ -667,7 +667,7 @@ class TestKDEPlotUnivariate(SharedAxesLevelTests):
 
         ax = kdeplot(data=long_df, x="x", cut=5, cumulative=True)
         y = ax.lines[0].get_ydata()
-        assert y[0] == pytest.approx(0)
+        assert y[0] == pytest.approx(0, abs=1e-6)
         assert y[-1] == pytest.approx(1)
 
     @pytest.mark.skipif(not _no_scipy, reason="Test requires scipy's absence")
