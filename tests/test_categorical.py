@@ -3011,6 +3011,22 @@ class TestCatPlot(CategoricalFixture):
         with pytest.raises(ValueError):
             cat.catplot(x="g", y="y", data=self.df, kind="not_a_kind")
 
+    @pytest.mark.parametrize("kind", ["strip", "swarm", "violin", "boxen"])
+    def test_all_nan_values(self, kind):
+
+        # Regression test for a crash when the value variable was entirely NA,
+        # which left the plotter without an axes for post-plotting steps
+        df = pd.DataFrame({"g": ["a", "b"], "y": [np.nan, np.nan]})
+        g = cat.catplot(data=df, x="g", y="y", kind=kind)
+
+        assert g.axes.shape == (1, 1)
+        assert not g.ax.collections
+        assert not g.ax.patches
+        assert not g.ax.lines
+
+        g.figure.canvas.draw()
+        assert [t.get_text() for t in g.ax.get_xticklabels()] == ["a", "b"]
+
     def test_count_x_and_y(self):
 
         with pytest.raises(ValueError):

@@ -486,7 +486,7 @@ class _CategoricalPlotter(VectorPlotter):
         if dodge:
             iter_vars.append("hue")
 
-        ax = self.ax
+        ax = self.ax if self.ax is not None else self.facets.axes.flat[0]
         dodge_move = jitter_move = 0
 
         if "marker" in plot_kws and not MarkerStyle(plot_kws["marker"]).is_filled():
@@ -528,7 +528,7 @@ class _CategoricalPlotter(VectorPlotter):
         if dodge:
             iter_vars.append("hue")
 
-        ax = self.ax
+        ax = self.ax if self.ax is not None else self.facets.axes.flat[0]
         point_collections = {}
         dodge_move = 0
 
@@ -778,7 +778,7 @@ class _CategoricalPlotter(VectorPlotter):
             else:
                 linewidth = mpl.rcParams["lines.linewidth"]
 
-        ax = self.ax
+        ax = self.ax if self.ax is not None else self.facets.axes.flat[0]
 
         for sub_vars, sub_data in self.iter_data(iter_vars,
                                                  from_comp_data=True,
@@ -918,7 +918,7 @@ class _CategoricalPlotter(VectorPlotter):
             marker = inner_kws.pop("marker", "_" if self.orient == "x" else "|")
 
         kde = KDE(**kde_kws)
-        ax = self.ax
+        ax = self.ax if self.ax is not None else self.facets.axes.flat[0]
         violin_data = []
 
         # Iterate through all the data splits once to compute the KDEs
