@@ -201,6 +201,21 @@ class TestKDE:
         res = KDE()(df2, gb, "y", {})
         assert set(res["alpha"]) == set(df["alpha"])
 
+    @pytest.mark.parametrize(
+        "kws", [{}, {"common_norm": False}, {"common_grid": False}]
+    )
+    def test_single_level_grouping_variable_is_kept(self, kws):
+
+        df = pd.DataFrame({"x": [1.0, 2, 3, 5, 8], "color": ["a"] * 5})
+        res = KDE(**kws)(df, GroupBy(["color"]), "x", {})
+        assert res["color"].tolist() == ["a"] * len(res)
+
+    def test_all_null_grouping_variable(self, df):
+
+        df = df[["x"]].assign(color=None)
+        res = KDE()(df, GroupBy(["color"]), "x", {})
+        assert self.integrate(res["y"], res["x"]) == pytest.approx(1, abs=1e-3)
+
     @pytest.mark.parametrize("col", ["y", "weight"])
     def test_missing(self, df, col):
 
