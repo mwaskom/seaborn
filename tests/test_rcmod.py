@@ -72,6 +72,15 @@ class RCParamFixtures:
 
 class TestAxesStyle(RCParamFixtures):
 
+    def test_reenter_style(self):
+        rcmod.set_style("white")
+        style = rcmod.axes_style("darkgrid")
+        with style:
+            with style:
+                assert mpl.rcParams["axes.grid"]
+            assert mpl.rcParams["axes.grid"]
+        assert not mpl.rcParams["axes.grid"]
+
     styles = ["white", "dark", "whitegrid", "darkgrid", "ticks"]
 
     def test_default_return(self):

@@ -470,13 +470,18 @@ def set_context(context=None, font_scale=1, rc=None):
 
 
 class _RCAesthetics(dict):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._orig = []
+
     def __enter__(self):
         rc = mpl.rcParams
-        self._orig = {k: rc[k] for k in self._keys}
+        orig = {k: rc[k] for k in self._keys}
         self._set(self)
+        self._orig.append(orig)
 
     def __exit__(self, exc_type, exc_value, exc_tb):
-        self._set(self._orig)
+        self._set(self._orig.pop())
 
     def __call__(self, func):
         @functools.wraps(func)
