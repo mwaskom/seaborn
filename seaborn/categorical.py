@@ -34,7 +34,7 @@ from seaborn._statistics import (
     WeightedAggregator,
 )
 from seaborn.palettes import light_palette
-from seaborn.axisgrid import FacetGrid, _facet_docs
+from seaborn.axisgrid import FacetGrid, _facet_docs, _with_fig_kws
 
 
 __all__ = [
@@ -2753,7 +2753,7 @@ def catplot(
     col_wrap=None, height=5, aspect=1, log_scale=None, native_scale=False,
     formatter=None, orient=None, color=None, palette=None, hue_norm=None,
     legend="auto", legend_out=True, sharex=True, sharey=True,
-    margin_titles=False, facet_kws=None, ci=deprecated, **kwargs
+    margin_titles=False, facet_kws=None, fig_kws=None, ci=deprecated, **kwargs
 ):
 
     # Check for attempt to plot onto specific axes and warn
@@ -2806,8 +2806,7 @@ def catplot(
     col_name = p.variables.get("col", None)
     row_name = p.variables.get("row", None)
 
-    if facet_kws is None:
-        facet_kws = {}
+    facet_kws = _with_fig_kws(facet_kws, fig_kws)
 
     g = FacetGrid(
         data=facet_data, row=row_name, col=col_name, col_wrap=col_wrap,
@@ -3198,6 +3197,7 @@ catplot.__doc__ = dedent("""\
     {legend_out}
     {share_xy}
     {margin_titles}
+    {fig_kws}
     facet_kws : dict
         Dictionary of other keyword arguments to pass to :class:`FacetGrid`.
     kwargs : key, value pairings

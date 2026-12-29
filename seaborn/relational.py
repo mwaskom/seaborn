@@ -19,7 +19,7 @@ from .utils import (
 )
 from ._compat import groupby_apply_include_groups
 from ._statistics import EstimateAggregator, WeightedAggregator
-from .axisgrid import FacetGrid, _facet_docs
+from .axisgrid import FacetGrid, _facet_docs, _with_fig_kws
 from ._docstrings import DocstringComponents, _core_docs
 
 
@@ -704,7 +704,7 @@ def relplot(
     palette=None, hue_order=None, hue_norm=None,
     sizes=None, size_order=None, size_norm=None,
     markers=None, dashes=None, style_order=None,
-    legend="auto", kind="scatter", height=5, aspect=1, facet_kws=None,
+    legend="auto", kind="scatter", height=5, aspect=1, facet_kws=None, fig_kws=None,
     **kwargs
 ):
 
@@ -825,7 +825,7 @@ def relplot(
     full_data = p.plot_data.rename(columns=new_cols)
 
     # Set up the FacetGrid object
-    facet_kws = {} if facet_kws is None else facet_kws.copy()
+    facet_kws = _with_fig_kws(facet_kws, fig_kws)
     g = FacetGrid(
         data=full_data.dropna(axis=1, how="all"),
         **grid_kws,
@@ -960,6 +960,7 @@ kind : string
     Options are `"scatter"` or `"line"`.
 {params.facets.height}
 {params.facets.aspect}
+{params.facets.fig_kws}
 facet_kws : dict
     Dictionary of other keyword arguments to pass to :class:`FacetGrid`.
 kwargs : key, value pairings
