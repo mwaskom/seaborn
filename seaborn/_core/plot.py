@@ -1153,27 +1153,25 @@ class Plotter:
 
                 axis_obj = getattr(ax, f"{axis}axis")
                 visible_side = {"x": "bottom", "y": "left"}.get(axis)
-                show_axis_label = (
-                    sub[visible_side]
-                    or not p._pair_spec.get("cross", True)
+                label_all = (
+                    not p._pair_spec.get("cross", True)
                     or (
                         axis in p._pair_spec.get("structure", {})
                         and bool(p._pair_spec.get("wrap"))
                     )
                 )
-                axis_obj.get_label().set_visible(show_axis_label)
+                axis_obj.get_label().set_visible(sub[visible_side] or label_all)
 
-                show_tick_labels = (
-                    show_axis_label
-                    or subplot_spec.get(f"share{axis}") not in (
-                        True, "all", {"x": "col", "y": "row"}[axis]
-                    )
-                )
-                for group in ("major", "minor"):
-                    side = {"x": "bottom", "y": "left"}[axis]
-                    axis_obj.set_tick_params(**{f"label{side}": show_tick_labels})
-                    for t in getattr(axis_obj, f"get_{group}ticklabels")():
-                        t.set_visible(show_tick_labels)
+                # Matplotlib already respects the theme and hides interior
+                # tick labels on shared axes. Restore labels only for paired
+                # variables or edges exposed by removing unused wrapped axes.
+                if subplots.wrap or label_all:
+                    sides = ("bottom", "top") if axis == "x" else ("left", "right")
+                    for side in sides:
+                        key = f"label{side}"
+                        enabled = mpl.rcParams[f"{axis}tick.{key}"]
+                        if enabled and (sub[side] or label_all):
+                            axis_obj.set_tick_params(which="both", **{key: True})
 
             # TODO we want right-side titles for row facets in most cases?
             # Let's have what we currently call "margin titles" but properly using the
