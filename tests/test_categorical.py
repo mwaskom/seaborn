@@ -1392,6 +1392,20 @@ class TestBoxenPlot(SharedAxesLevelTests, SharedPatchArtistTests):
         ws = [self.get_box_width(p) for p in ps]
         assert np.greater(ws, 0.7).all()
 
+    @pytest.mark.filterwarnings("error::RuntimeWarning")
+    @pytest.mark.parametrize(
+        "x, expected",
+        [
+            ([0] * 10 + [1] * 12 + [2] * 10, [0, 0.8, 0]),
+            ([1] * 32, [0.8, 0.8, 0.8]),
+        ],
+    )
+    def test_area_width_method_with_ties(self, x, expected):
+
+        ax = boxenplot(x=x, width_method="area", k_depth=2)
+        ps = ax.findobj(mpl.collections.PatchCollection)[0].get_paths()
+        assert [self.get_box_width(p) for p in ps] == approx(expected)
+
     def test_box_kws(self, long_df):
 
         ax = boxenplot(long_df, x="a", y="y", box_kws={"linewidth": (lw := 7.1)})
