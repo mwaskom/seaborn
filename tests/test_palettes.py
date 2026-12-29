@@ -30,6 +30,15 @@ class TestColorPalettes:
 
         assert utils.get_color_cycle() == default_pal
 
+    def test_palette_context_restores_property_cycle(self):
+
+        cycle = mpl.cycler(color=["red", "blue"], linestyle=["-", "--"])
+        palette = palettes.color_palette("muted")
+        with mpl.rc_context({"axes.prop_cycle": cycle}):
+            with palette:
+                assert utils.get_color_cycle() == palette
+            assert mpl.rcParams["axes.prop_cycle"] == cycle
+
     def test_big_palette_context(self):
 
         original_pal = palettes.color_palette("deep", n_colors=8)

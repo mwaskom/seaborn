@@ -63,14 +63,13 @@ class _ColorPalette(list):
     def __enter__(self):
         """Open the context."""
         from .rcmod import set_palette
-        self._orig_palette = color_palette()
+        self._orig_cycle = mpl.rcParams["axes.prop_cycle"]
         set_palette(self)
         return self
 
     def __exit__(self, *args):
         """Close the context."""
-        from .rcmod import set_palette
-        set_palette(self._orig_palette)
+        mpl.rcParams["axes.prop_cycle"] = self._orig_cycle
 
     def as_hex(self):
         """Return a color palette with hex codes instead of RGB values."""
