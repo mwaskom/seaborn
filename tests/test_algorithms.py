@@ -113,6 +113,26 @@ def test_bootstrap_units(random):
     assert boots_rm.std() > boots_orig.std()
 
 
+@pytest.mark.parametrize("rng_cls", [np.random.RandomState, np.random.default_rng])
+def test_bootstrap_balanced_units(rng_cls):
+    # Three noncontiguous units, two observations each, two paired arrays.
+    units = np.array(["b", "a", "c", "a", "c", "b"])
+    groups = [[1, 3], [0, 5], [2, 4]]
+    x = np.arange(6)
+    y = x * 3
+    rng, reference = rng_cls(31), rng_cls(31)
+    draw = getattr(reference, "integers", None) or reference.randint
+    expected = []
+    for _ in range(10):
+        chosen = draw(0, 3, 3, dtype=np.intp)
+        rows = [groups[i][j] for i in chosen for j in draw(0, 2, 2, dtype=np.intp)]
+        expected.append(x[rows] + y[rows])
+
+    result = algo.bootstrap(x, y, units=units, func=np.add, n_boot=10, seed=rng)
+    assert_array_equal(result, expected)
+    assert rng.random() == reference.random()
+
+
 def test_bootstrap_arglength():
     """Test that different length args raise ValueError."""
     with pytest.raises(ValueError):
