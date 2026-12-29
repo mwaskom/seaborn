@@ -429,6 +429,19 @@ class TestHistogram(DistributionFixtures):
 
 class TestECDF(DistributionFixtures):
 
+    @pytest.mark.parametrize("stat, tail", [
+        ("count", 1), ("proportion", 1e-8), ("percent", 1e-6),
+    ])
+    def test_small_complementary_tail(self, stat, tail):
+
+        ecdf = ECDF(stat=stat, complementary=True)
+        weights = np.array([1, 1e8], dtype=np.float32)
+        y, x = ecdf([2, 1], weights=weights)
+
+        assert_array_equal(x, [-np.inf, 1, 2])
+        assert y[1] == pytest.approx(tail)
+        assert y[2] == 0
+
     def test_univariate_proportion(self, x):
 
         ecdf = ECDF()
