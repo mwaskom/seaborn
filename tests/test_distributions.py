@@ -2,6 +2,7 @@ import itertools
 import warnings
 
 import numpy as np
+import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb, to_rgba
@@ -2387,6 +2388,23 @@ class TestDisPlot:
 
             text = legend_texts[i].get_text()
             assert text in facet_ax.get_title()
+
+    @pytest.mark.parametrize("group", ["hue", "row"])
+    @pytest.mark.parametrize("ordered", [True, False])
+    def test_categorical_facet_order(self, group, ordered):
+
+        df = pd.DataFrame({
+            "a": pd.Categorical(["a1", "a2"], ["a2", "a1"], ordered=ordered),
+            "b": pd.Categorical(["b1", "b2"], ["b2", "b1"], ordered=ordered),
+            "x": [1, 2],
+        })
+        g = displot(df, x="x", col="b", bins=[.5, 1.5, 2.5], **{group: "a"})
+
+        assert g.col_names == ["b2", "b1"]
+        for i, col in enumerate(g.col_names):
+            ax = g.axes[i if group == "row" else 0, i]
+            assert col in ax.get_title()
+            assert [bar.get_height() for bar in ax.patches] == [i, 1 - i]
 
     @pytest.mark.parametrize("multiple", ["dodge", "stack", "fill"])
     def test_facet_multiple(self, long_df, multiple):
