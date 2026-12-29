@@ -811,7 +811,14 @@ class _CategoricalPlotter(VectorPlotter):
                 rel_widths = 2 ** exponent
             elif width_method == "area":
                 tails = levels < (lv_data["k"] - 1)
-                rel_widths = 2 ** (exponent - tails) / np.diff(lv_data["values"])
+                heights = np.diff(vals)
+                # Exclude tied intervals from width normalization.
+                rel_widths = np.zeros_like(exponent)
+                np.divide(
+                    2 ** (exponent - tails), heights, out=rel_widths, where=heights > 0
+                )
+                if not heights.any():
+                    rel_widths.fill(1)
 
             center = pos_data[self.orient].item()
             widths = rel_widths / rel_widths.max() * pos_data["width"].item()
