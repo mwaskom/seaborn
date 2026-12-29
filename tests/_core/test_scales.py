@@ -232,6 +232,25 @@ class TestContinuous:
         with pytest.raises(RuntimeError, match="`every` not supported"):
             Continuous(trans="log").tick(every=2)
 
+    def test_logit_tick_default(self):
+
+        x = pd.Series([.1, .5, .9], name="x")
+        s = Continuous(trans="logit")._setup(x, Coordinate())
+        a = PseudoAxis(s._matplotlib_scale)
+        a.set_view_interval(.05, .95)
+        ticks = a.major.locator()
+        assert not isinstance(a.major.locator, mpl.ticker.LogLocator)
+        assert not isinstance(a.major.formatter, mpl.ticker.LogFormatter)
+        assert ((ticks > .05) & (ticks < .95)).sum() > 1
+
+    def test_logit_tick_every(self):
+
+        x = pd.Series([.1, .5, .9], name="x")
+        s = Continuous(trans="logit").tick(every=.25)._setup(x, Coordinate())
+        a = PseudoAxis(s._matplotlib_scale)
+        a.set_view_interval(.05, .95)
+        assert np.allclose(np.diff(a.major.locator()), .25)
+
     def test_symlog_tick_default(self, x):
 
         s = Continuous(trans="symlog")._setup(x, Coordinate())
