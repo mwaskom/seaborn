@@ -280,9 +280,14 @@ class _LinePlotter(_RelationalPlotter):
                 sort_cols = [var for var in sort_vars if var in self.variables]
                 sub_data = sub_data.sort_values(sort_cols)
 
-            if (
-                self.estimator is not None
-                and sub_data[orient].value_counts().max() > 1
+            # Only skip aggregation when every group has a single
+            # observation and the estimator returns that observation
+            # unchanged; estimators such as "count", "std" or a callable
+            # must still be applied to singleton groups.
+            singleton_identity_estimators = {"mean", "median", "min", "max", "sum"}
+            if self.estimator is not None and (
+                self.estimator not in singleton_identity_estimators
+                or sub_data[orient].value_counts().max() > 1
             ):
                 if "units" in self.variables:
                     # TODO eventually relax this constraint

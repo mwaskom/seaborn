@@ -1092,6 +1092,42 @@ class TestLinePlotter(SharedAxesLevelTests, Helpers):
         assert_array_equal(line.get_xdata(), x)
         assert_array_equal(line.get_ydata(), y)
 
+    @pytest.mark.parametrize(
+        "estimator,expected",
+        [
+            ("count", [1, 1, 1]),
+            ("std", [np.nan, np.nan, np.nan]),
+            (len, [1, 1, 1]),
+            (lambda vals: vals.sum() * 2, [20, 40, 60]),
+        ],
+    )
+    def test_estimator_applied_to_singleton_groups(self, estimator, expected):
+
+        # Estimators that are not the identity on a single observation
+        # must be applied even when every x value is unique
+        ax = lineplot(
+            x=[1, 2, 3], y=[10., 20, 30],
+            estimator=estimator, errorbar=None,
+        )
+        line, = ax.lines
+        assert_array_almost_equal(line.get_ydata(), expected)
+
+    def test_estimator_count_mixed_group_sizes(self):
+
+        # A hue group with unique x values must be aggregated on the
+        # same scale as a group with repeated x values
+        data = {
+            "x": [1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 1, 2, 3, 4],
+            "y": [10, 20, 15, 25, 30, 12, 18, 22, 28, 35, 30, 50, 70, 60],
+            "group": ["repeated"] * 10 + ["unique"] * 4,
+        }
+        ax = lineplot(
+            data=data, x="x", y="y", hue="group",
+            estimator="count", errorbar=None,
+        )
+        assert_array_equal(ax.lines[0].get_ydata(), [2, 3, 2, 3])
+        assert_array_equal(ax.lines[1].get_ydata(), [1, 1, 1, 1])
+
     def test_orient(self, long_df):
 
         long_df = long_df.drop("x", axis=1).rename(columns={"s": "y", "y": "x"})
