@@ -425,7 +425,8 @@ class ECDF:
         sorter = x.argsort()
         x = x[sorter]
         weights = weights[sorter]
-        y = weights.cumsum()
+        # Sum from the right to preserve small tails next to much larger weights.
+        y = (weights[::-1] if self.complementary else weights).cumsum()
 
         if self.stat in ["percent", "proportion"]:
             y = y / y.max()
@@ -436,7 +437,7 @@ class ECDF:
         y = np.r_[0, y]
 
         if self.complementary:
-            y = y.max() - y
+            y = y[::-1]
 
         return y, x
 
