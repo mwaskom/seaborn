@@ -2847,6 +2847,38 @@ class TestCountPlot:
         for i, bar in enumerate(ax.patches):
             assert bar.get_height() == approx(expected[order[i]])
 
+    @pytest.mark.parametrize("stat", ["percent", "probability", "proportion"])
+    def test_stat_uses_plotted_observations(self, stat):
+
+        ax = countplot(
+            x=["a", "a", "b", "c", None, "b", "b"],
+            hue=["u", "u", "u", "u", "u", "v", None],
+            order=["a", "b"], hue_order=["u"], stat=stat, legend=False,
+        )
+        total = 100 if stat == "percent" else 1
+        heights = [p.get_height() for p in ax.patches]
+        assert heights == approx([2 * total / 3, total / 3])
+
+    def test_stat_native_scale(self):
+
+        x = [1, 1, 2, np.inf, -np.inf]
+        ax = countplot(x=x, native_scale=True, stat="proportion")
+        assert [p.get_height() for p in ax.patches] == approx([2 / 3, 1 / 3])
+
+    def test_stat_no_observations(self):
+
+        ax = countplot(x=["a", "b"], hue=[None, None], stat="percent")
+        assert not ax.patches
+
+    def test_stat_across_visible_facets(self):
+
+        g = catplot(
+            y=["a"] * 5, col=["left", "left", "right", "other", None],
+            col_order=["left", "right"], kind="count", stat="probability",
+        )
+        widths = [p.get_width() for ax in g.axes.flat for p in ax.patches]
+        assert widths == approx([2 / 3, 1 / 3])
+
     def test_xy_error(self, long_df):
 
         with pytest.raises(TypeError, match="Cannot pass values for both"):
