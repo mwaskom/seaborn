@@ -69,6 +69,16 @@ class TestHist:
 
         return groupby, "x", {"x": Scale()}
 
+    @pytest.mark.parametrize("missing", [np.nan, np.inf, -np.inf])
+    def test_weighted_hist_with_nonfinite_values(self, missing, single_args):
+
+        data = pd.DataFrame(
+            dict(x=[0., missing, 1., 2.], weight=[2., 8., 3., 5.]),
+            index=[0, 0, 1, 1],
+        )
+        result = Hist(bins=2)(data, *single_args)
+        assert_array_equal(result["count"], [2., 8.])
+
     def test_string_bins(self, long_df):
 
         h = Hist(bins="sqrt")
