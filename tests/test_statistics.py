@@ -655,6 +655,19 @@ class TestWeightedAggregator:
         assert (out["ymin"] <= out["y"]).all()
         assert (out["ymax"] >= out["y"]).all()
 
+    def test_weighted_ci_uses_units(self):
+
+        df = pd.DataFrame({
+            "y": np.repeat([0.0, 5.0, 10.0], 100),
+            "units": np.repeat([1, 2, 3], 100),
+            "weight": 1.0,
+        })
+        kws = dict(errorbar="ci", n_boot=2000, seed=0)
+        expected = EstimateAggregator("mean", **kws)(df, "y")
+        out = WeightedAggregator("mean", **kws)(df, "y")
+        cols = ["ymin", "ymax"]
+        assert_array_almost_equal(out[cols], expected[cols])
+
     def test_limited_estimator(self):
 
         with pytest.raises(ValueError, match="Weighted estimator must be 'mean'"):
