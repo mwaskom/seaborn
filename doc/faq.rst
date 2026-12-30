@@ -200,13 +200,16 @@ You are trying to combine a :ref:`"categorical plot" <faq_categorical_plots>` wi
 
 The line or regression plot doesn't know that this has happened, so it will use the actual numeric values, and the plots won't line up at all.
 
-As of now, there are two ways to work around this. In situations where you want to draw a line, you could use the (somewhat misleadingly named) :func:`pointplot` function, which is also a "categorical" function and will use the same rules for drawing the plot. If this doesn't solve the problem (for one, it's not as visually flexible as :func:`lineplot`, you could implement the mapping from actual values to integer indexes yourself and draw the plot that way::
+Since seaborn 0.13.0, pass ``native_scale=True`` to the categorical function to keep numeric or datetime values on their original scale. Draw the line on the same axes::
+
+    ax = sns.violinplot(data=df, x="x", y="y", native_scale=True)
+    sns.lineplot(data=df, x="x", y="y", ax=ax)
+
+If you want to keep the default ordinal positions, :func:`pointplot` uses the same categorical scale. To use :func:`lineplot` on that scale, map the original values to the same integer positions as the categorical plot::
 
     unique_xs = sorted(df["x"].unique())
     sns.violinplot(data=df, x="x", y="y")
     sns.lineplot(data=df, x=df["x"].map(unique_xs.index), y="y")
-
-This is something that will be easier in a planned future release, as it will become possible to make the categorical functions treat numeric data as numeric. (As of v0.12, it's possible only in :func:`stripplot` and :func:`swarmplot`, using `native_scale=True`).
 
 How do I move the legend?
 ~~~~~~~~~~~~~~~~~~~~~~~~~
