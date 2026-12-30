@@ -1776,6 +1776,28 @@ class TestJointPlot:
         assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
         assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
 
+    @pytest.mark.parametrize("hue_kws", [
+        dict(hue=["a", "b", "a", "b"], palette=["red", "green"], hue_order=["b", "a"]),
+        dict(hue=[1, 2, 1, 2], palette="viridis", hue_norm=(0, 4)),
+    ])
+    def test_hist_marginal_hue(self, hue_kws):
+
+        x, y = [1, 2, 3, 4], [4, 3, 2, 1]
+        g = ag.jointplot(x=x, y=y, kind="hist", **hue_kws)
+        ref = ag.JointGrid(x=x, y=y, **hue_kws)
+        ref.plot_marginals(histplot)
+
+        assert_plots_equal(g.ax_marg_x, ref.ax_marg_x, labels=False)
+        assert_plots_equal(g.ax_marg_y, ref.ax_marg_y, labels=False)
+
+    def test_hist_marginal_dropna(self):
+
+        data = pd.DataFrame(dict(x=[1, 2, 3, np.nan], y=[4, 3, np.nan, 1]))
+        g = ag.jointplot(data=data, x="x", y="y", kind="hist", dropna=True)
+
+        assert sum(p.get_height() for p in g.ax_marg_x.patches) == 2
+        assert sum(p.get_width() for p in g.ax_marg_y.patches) == 2
+
     def test_hex(self):
 
         g = ag.jointplot(x="x", y="y", data=self.data, kind="hex")

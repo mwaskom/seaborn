@@ -2277,6 +2277,9 @@ def jointplot(
         marginal_kws.setdefault("kde", False)
         marginal_kws.setdefault("color", color)
 
+        if grid.hue is not None:
+            grid._inject_kwargs(histplot, marginal_kws, grid._hue_params)
+
         marg_x_kws = marginal_kws.copy()
         marg_y_kws = marginal_kws.copy()
 
@@ -2287,8 +2290,8 @@ def jointplot(
                 marg_x_kws.setdefault(key, x_val)
                 marg_y_kws.setdefault(key, y_val)
 
-        histplot(data=data, x=x, hue=hue, **marg_x_kws, ax=grid.ax_marg_x)
-        histplot(data=data, y=y, hue=hue, **marg_y_kws, ax=grid.ax_marg_y)
+        histplot(data=data, x=grid.x, hue=grid.hue, **marg_x_kws, ax=grid.ax_marg_x)
+        histplot(data=data, y=grid.y, hue=grid.hue, **marg_y_kws, ax=grid.ax_marg_y)
 
     elif kind.startswith("kde"):
 
