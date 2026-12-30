@@ -541,7 +541,7 @@ class _CategoricalPlotter(VectorPlotter):
 
             ax = self._get_axes(sub_vars)
 
-            if offsets is not None:
+            if dodge and offsets is not None:
                 dodge_move = offsets[sub_data["hue"].map(self._hue_map.levels.index)]
 
             if not sub_data.empty:

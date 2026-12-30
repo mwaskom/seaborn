@@ -831,6 +831,19 @@ class TestSwarmPlot(SharedScatterTests):
 
     func = staticmethod(partial(swarmplot, warn_thresh=1))
 
+    def test_subset_hue_order_without_dodge(self):
+
+        hue_order = ["a", "b"]
+        ax = swarmplot(
+            x=["group"] * 3, y=[1, 2, 3], hue=["a", "b", "c"],
+            hue_order=hue_order, dodge=False,
+        )
+
+        points, = ax.collections
+        visible = points.get_facecolors()[:, 3] > 0
+        assert_array_equal(points.get_offsets()[visible, 1], [1, 2])
+        assert [text.get_text() for text in ax.legend_.texts] == hue_order
+
 
 class TestBoxPlot(SharedAxesLevelTests, SharedPatchArtistTests):
 
