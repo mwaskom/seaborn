@@ -13,7 +13,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: BSD License",
     'Programming Language :: Python :: 3',
-    'Programming Language :: Python :: 3.10',
     'Programming Language :: Python :: 3.11',
     'Programming Language :: Python :: 3.12',
     'Programming Language :: Python :: 3.13',
@@ -25,17 +24,17 @@ classifiers = [
     "Operating System :: OS Independent",
     "Framework :: Matplotlib",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "numpy>=2.0",
-    "pandas>=2.2",
-    "matplotlib>=3.9",
+    "numpy>=2.3",
+    "pandas>=2.3",
+    "matplotlib>=3.11",
 ]
 
 [project.optional-dependencies]
 stats = [
-    "scipy>=1.14",
-    "statsmodels>=0.14.3",
+    "scipy>=1.15",
+    "statsmodels>=0.15",
 ]
 
 [dependency-groups]
@@ -55,9 +54,9 @@ typecheck = [
 ]
 docs = [
     "numpydoc==1.6.0",
-    "nbconvert==7.17.1",
+    "nbconvert==7.18.0",
     "ipykernel==7.3.0",
-    "sphinx==9.1.0",
+    "sphinx==9.2.0",
     "sphinx-copybutton==0.5.2",
     "sphinx-issues==5.0.1",
     "sphinx-design==0.7.0",
@@ -71,14 +70,14 @@ dev = [
     "seaborn[stats]",
     "pre-commit==4.6.0",
     "flit==3.12.0",
-    "jupyterlab==4.6.1",
+    "jupyterlab==4.7.0",
 ]
 
 [tool.uv]
 default-groups = "all"
 
 [tool.uv.dependency-groups]
-docs = { requires-python = ">=3.12" }
+docs = { requires-python = ">=3.13" }
 
 [project.urls]
 Source = "https://github.com/mwaskom/seaborn"

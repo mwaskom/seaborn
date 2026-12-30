@@ -24,7 +24,6 @@ from seaborn._stats.base import Stat
 from seaborn._marks.area import Band
 from seaborn._marks.dot import Dot
 from seaborn._stats.aggregation import Agg, Est
-from seaborn.utils import _version_predates
 
 assert_vector_equal = functools.partial(
     # TODO do we care about int/float dtype consistency?
@@ -1383,11 +1382,13 @@ class TestExceptions:
 class TestFacetInterface:
 
     @pytest.fixture(scope="class", params=["row", "col"])
-    def dim(self, request):
+    @classmethod
+    def dim(cls, request):
         return request.param
 
     @pytest.fixture(scope="class", params=["reverse", "subset", "expand"])
-    def reorder(self, request):
+    @classmethod
+    def reorder(cls, request):
         return {
             "reverse": lambda x: x[::-1],
             "subset": lambda x: x[:-1],
@@ -1817,11 +1818,7 @@ class TestPairInterface:
 class TestLabelVisibility:
 
     def has_xaxis_labels(self, ax):
-        if _version_predates(mpl, "3.10"):
-            # They made it labelbottom in 3.10?
-            return ax.xaxis.get_tick_params()["labelleft"]
-        else:
-            return ax.xaxis.get_tick_params()["labelbottom"]
+        return ax.xaxis.get_tick_params()["labelbottom"]
 
     def test_single_subplot(self, long_df):
 

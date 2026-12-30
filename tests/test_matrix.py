@@ -1,5 +1,4 @@
 import tempfile
-import copy
 
 import numpy as np
 import matplotlib as mpl
@@ -244,8 +243,7 @@ class TestHeatmap:
     def test_cmap_with_properties(self):
 
         kws = self.default_kws.copy()
-        cmap = copy.copy(get_colormap("BrBG"))
-        cmap.set_bad("red")
+        cmap = get_colormap("BrBG").with_extremes(bad="red")
         kws["cmap"] = cmap
         hm = mat._HeatMapper(self.df_unif, **kws)
         npt.assert_array_equal(
@@ -259,8 +257,7 @@ class TestHeatmap:
             hm.cmap(np.ma.masked_invalid([np.nan])))
 
         kws = self.default_kws.copy()
-        cmap = copy.copy(get_colormap("BrBG"))
-        cmap.set_under("red")
+        cmap = get_colormap("BrBG").with_extremes(under="red")
         kws["cmap"] = cmap
         hm = mat._HeatMapper(self.df_unif, **kws)
         npt.assert_array_equal(cmap(-np.inf), hm.cmap(-np.inf))
@@ -270,8 +267,7 @@ class TestHeatmap:
         npt.assert_array_equal(cmap(-np.inf), hm.cmap(-np.inf))
 
         kws = self.default_kws.copy()
-        cmap = copy.copy(get_colormap("BrBG"))
-        cmap.set_over("red")
+        cmap = get_colormap("BrBG").with_extremes(over="red")
         kws["cmap"] = cmap
         hm = mat._HeatMapper(self.df_unif, **kws)
         npt.assert_array_equal(cmap(-np.inf), hm.cmap(-np.inf))
