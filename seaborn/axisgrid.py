@@ -1,6 +1,7 @@
 from __future__ import annotations
 from itertools import product
 from inspect import signature
+from numbers import Number
 import warnings
 from textwrap import dedent
 
@@ -2282,8 +2283,18 @@ def jointplot(
 
         pair_keys = "bins", "binwidth", "binrange"
         for key in pair_keys:
-            if isinstance(joint_kws.get(key), tuple):
-                x_val, y_val = joint_kws[key]
+            val = joint_kws.get(key)
+            if isinstance(val, (tuple, list)):
+                if key == "binrange" and val and isinstance(val[0], Number):
+                    # A pair of numbers is a range shared by both axes,
+                    # while a pair of pairs gives a range for each axis
+                    x_val = y_val = val
+                elif key == "bins" and len(val) != 2:
+                    # A sequence of bin edges is shared by both axes,
+                    # while a pair gives a bins value for each axis
+                    x_val = y_val = val
+                else:
+                    x_val, y_val = val
                 marg_x_kws.setdefault(key, x_val)
                 marg_y_kws.setdefault(key, y_val)
 

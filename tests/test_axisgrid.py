@@ -1776,6 +1776,54 @@ class TestJointPlot:
         assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
         assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
 
+    @pytest.mark.parametrize(
+        "binrange,marg_x_binrange,marg_y_binrange",
+        [
+            ((0, 5), (0, 5), (0, 5)),
+            ([0, 5], [0, 5], [0, 5]),
+            (((0, 5), (-1, 3)), (0, 5), (-1, 3)),
+            ([[0, 5], [-1, 3]], [0, 5], [-1, 3]),
+        ],
+    )
+    def test_hist_binrange(self, binrange, marg_x_binrange, marg_y_binrange):
+
+        data = pd.DataFrame(dict(x=[1.0, 2.0, 3.0, 4.0], y=[1.0, 2.0, 3.0, 4.0]))
+        g1 = ag.jointplot(data=data, x="x", y="y", kind="hist", binrange=binrange)
+
+        g2 = ag.JointGrid()
+        histplot(data=data, x="x", y="y", ax=g2.ax_joint, binrange=binrange)
+        histplot(data=data, x="x", ax=g2.ax_marg_x, binrange=marg_x_binrange)
+        histplot(data=data, y="y", ax=g2.ax_marg_y, binrange=marg_y_binrange)
+
+        assert_plots_equal(g1.ax_joint, g2.ax_joint)
+        assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
+        assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
+
+    def test_hist_binrange_marginal_kws(self):
+
+        # An explicit marginal binrange takes precedence over the joint one
+        g = ag.jointplot(
+            x=[1.0, 2.0, 3.0, 4.0], y=[1.0, 2.0, 3.0, 4.0], kind="hist",
+            binrange=(0, 5), marginal_kws=dict(binrange=(-2, 2)),
+        )
+        assert g.ax_marg_x.patches[0].get_x() == -2
+        assert g.ax_marg_y.patches[0].get_y() == -2
+
+    def test_hist_bins_shared_edges(self):
+
+        bins = (0, 1, 2, 3, 4, 5)
+        data = pd.DataFrame(dict(x=[1.0, 2.0, 3.0, 4.0], y=[1.0, 2.0, 3.0, 4.0]))
+        g1 = ag.jointplot(data=data, x="x", y="y", kind="hist", bins=bins)
+
+        g2 = ag.JointGrid()
+        histplot(data=data, x="x", y="y", ax=g2.ax_joint, bins=bins)
+        histplot(data=data, x="x", ax=g2.ax_marg_x, bins=bins)
+        histplot(data=data, y="y", ax=g2.ax_marg_y, bins=bins)
+
+        assert_plots_equal(g1.ax_joint, g2.ax_joint)
+        assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
+        assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
+
     def test_hex(self):
 
         g = ag.jointplot(x="x", y="y", data=self.data, kind="hex")
