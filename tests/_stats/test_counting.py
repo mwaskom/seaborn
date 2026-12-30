@@ -154,6 +154,28 @@ class TestHist:
         out = h(long_df, *single_args)
         assert (out["y"] * out["space"]).sum() == 1
 
+    def test_common_norm_density(self, single_args):
+
+        data = pd.DataFrame({
+            "x": [1, 2] * 5 + [1, 2] * 50,
+            "group": ["small"] * 10 + ["large"] * 100,
+        })
+
+        h = Hist(
+            stat="density",
+            bins=[0.5, 1.5, 2.5],
+            common_norm=True,
+        )
+        out = h(data, *single_args)
+
+        areas = {
+            group: (part["y"] * part["space"]).sum()
+            for group, part in out.groupby("group")
+        }
+
+        assert areas["small"] == pytest.approx(10 / 110)
+        assert areas["large"] == pytest.approx(100 / 110)
+
     def test_frequency_stat(self, long_df, single_args):
 
         h = Hist(stat="frequency")
