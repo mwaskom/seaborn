@@ -1,6 +1,7 @@
 from __future__ import annotations
 from itertools import product
 from inspect import signature
+from numbers import Number
 import warnings
 from textwrap import dedent
 
@@ -2282,8 +2283,17 @@ def jointplot(
 
         pair_keys = "bins", "binwidth", "binrange"
         for key in pair_keys:
-            if isinstance(joint_kws.get(key), tuple):
-                x_val, y_val = joint_kws[key]
+            val = joint_kws.get(key)
+            if isinstance(val, tuple):
+                # A shared binrange is a pair of numbers and shared bins
+                # can be a sequence of bin edges; only unpack values that
+                # give a separate setting for each variable
+                if key == "binrange" and isinstance(val[0], Number):
+                    x_val = y_val = val
+                elif key == "bins" and len(val) != 2:
+                    x_val = y_val = val
+                else:
+                    x_val, y_val = val
                 marg_x_kws.setdefault(key, x_val)
                 marg_y_kws.setdefault(key, y_val)
 

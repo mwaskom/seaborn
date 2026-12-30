@@ -1776,6 +1776,41 @@ class TestJointPlot:
         assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
         assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
 
+    @pytest.mark.parametrize("binrange", [(-3, 3), ((-3, 3), (-2, 2))])
+    def test_hist_binrange(self, binrange):
+
+        g1 = ag.jointplot(
+            x="x", y="y", data=self.data, kind="hist", binrange=binrange,
+        )
+
+        if isinstance(binrange[0], tuple):
+            x_binrange, y_binrange = binrange
+        else:
+            x_binrange = y_binrange = binrange
+
+        g2 = ag.JointGrid()
+        histplot(data=self.data, x="x", y="y", ax=g2.ax_joint, binrange=binrange)
+        histplot(data=self.data, x="x", ax=g2.ax_marg_x, binrange=x_binrange)
+        histplot(data=self.data, y="y", ax=g2.ax_marg_y, binrange=y_binrange)
+
+        assert_plots_equal(g1.ax_joint, g2.ax_joint)
+        assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
+        assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
+
+    def test_hist_bins_edges(self):
+
+        bins = (-3, -2, -1, 0, 1, 2, 3)
+        g1 = ag.jointplot(x="x", y="y", data=self.data, kind="hist", bins=bins)
+
+        g2 = ag.JointGrid()
+        histplot(data=self.data, x="x", y="y", ax=g2.ax_joint, bins=bins)
+        histplot(data=self.data, x="x", ax=g2.ax_marg_x, bins=bins)
+        histplot(data=self.data, y="y", ax=g2.ax_marg_y, bins=bins)
+
+        assert_plots_equal(g1.ax_joint, g2.ax_joint)
+        assert_plots_equal(g1.ax_marg_x, g2.ax_marg_x, labels=False)
+        assert_plots_equal(g1.ax_marg_y, g2.ax_marg_y, labels=False)
+
     def test_hex(self):
 
         g = ag.jointplot(x="x", y="y", data=self.data, kind="hex")
