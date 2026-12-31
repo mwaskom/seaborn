@@ -47,6 +47,10 @@ def test_dodge_positions_agree_across_layers_after_agg():
             color = tuple(round(v, 3) for v in fc[:3])
             dots.setdefault(color, []).append(float(x))
 
+    # All three species are present in both layers (guards against the
+    # comparison below passing vacuously if colors collapse)
+    assert len(bars) == 3
+
     # Every species has both bars and dots
     assert set(bars) == set(dots)
 
