@@ -63,7 +63,10 @@ class Perc(Stat):
         k = list(np.linspace(0, 100, self.k)) if isinstance(self.k, int) else self.k
         method = cast(_MethodKind, self.method)
         values = data[var].dropna()
-        res = np.percentile(values, k, method=method)
+        if values.empty:
+            res = np.full(len(k), np.nan)
+        else:
+            res = np.percentile(values, k, method=method)
         return DataFrame({var: res, "percentile": k})
 
     def __call__(
