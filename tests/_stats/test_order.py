@@ -7,6 +7,7 @@ from numpy.testing import assert_array_equal
 
 from seaborn._core.groupby import GroupBy
 from seaborn._stats.order import Perc
+from seaborn.objects import Dot, Plot
 
 
 class Fixtures:
@@ -81,3 +82,26 @@ class TestPerc(Fixtures):
         res = Perc(k)(df, gb, ori, {})
         expected = np.percentile(df["y"].dropna(), k)
         assert_array_equal(res["y"], expected)
+
+    @pytest.mark.parametrize("orient", ["x", "y"])
+    def test_all_na_group(self, orient):
+
+        other = {"x": "y", "y": "x"}[orient]
+        df = pd.DataFrame({orient: ["a", "b", "b"], other: [np.nan, 1, 2]})
+        gb = self.get_groupby(df, orient)
+        percentiles = [0, 50, 100]
+        res = Perc(k=percentiles)(df, gb, orient, {})
+        assert_array_equal(res[orient], ["a"] * 3 + ["b"] * 3)
+        assert_array_equal(res["percentile"], percentiles * 2)
+        assert_array_equal(res[other], [np.nan] * 3 + [1, 1.5, 2])
+
+    @pytest.mark.parametrize("values", [[np.nan, 1, 2], [np.nan] * 3])
+    def test_plot_with_all_na_group(self, values):
+
+        p = Plot(x=["a", "b", "b"], y=values).add(Dot(), Perc(k=3)).plot()
+        ax = p._figure.axes[0]
+        if np.isnan(values).all():
+            assert not ax.collections
+        else:
+            points, = ax.collections
+            assert_array_equal(points.get_offsets(), [[1, 1], [1, 1.5], [1, 2]])
