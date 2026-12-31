@@ -1737,6 +1737,18 @@ class TestViolinPlot(SharedAxesLevelTests, SharedPatchArtistTests):
             widths.append(self.violin_width(poly))
         assert widths[0] / widths[1] == approx(5)
 
+    def test_density_norm_constant_group(self):
+
+        y = np.arange(10)
+        ax = violinplot(
+            x=np.repeat(["a", "b", "c"], 10),
+            y=np.concatenate([y, np.full(10, .3), y * 2]),
+            inner=None,
+        )
+        widths = [self.violin_width(poly) for poly in ax.collections]
+        assert widths == approx([.8, .4])
+        assert ax.lines[0].get_ydata() == approx([.3, .3])
+
     def test_density_norm_count(self, long_df):
 
         y = long_df["y"].to_numpy()

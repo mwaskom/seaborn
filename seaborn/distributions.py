@@ -20,6 +20,7 @@ from ._base import VectorPlotter
 # but still use the older Histogram for bivariate computation.
 from ._statistics import ECDF, Histogram, KDE
 from ._stats.counting import Hist
+from ._stats.density import _has_variation
 
 from .axisgrid import (
     FacetGrid,
@@ -309,8 +310,9 @@ class _DistributionPlotter(VectorPlotter):
 
         if set(self.variables) - {"x", "y"}:
             if common_grid:
-                all_observations = self.comp_data.dropna()
-                estimator.define_support(all_observations[data_variable])
+                all_observations = self.comp_data.dropna()[data_variable]
+                if _has_variation(all_observations):
+                    estimator.define_support(all_observations)
         else:
             common_norm = False
 
@@ -336,8 +338,7 @@ class _DistributionPlotter(VectorPlotter):
                 part_weight = len(sub_data)
 
             # Estimate the density of observations at this level
-            variance = np.nan_to_num(observations.var())
-            singular = len(observations) < 2 or math.isclose(variance, 0)
+            singular = not _has_variation(observations)
             try:
                 if not singular:
                     # Convoluted approach needed because numerical failures
@@ -1057,9 +1058,7 @@ class _DistributionPlotter(VectorPlotter):
         for sub_vars, sub_data in self.iter_data("hue", from_comp_data=True):
 
             # Extract the data points from this sub set
-            observations = sub_data[["x", "y"]]
-            min_variance = observations.var().fillna(0).min()
-            observations = observations["x"], observations["y"]
+            observations = sub_data["x"], sub_data["y"]
 
             # Extract the weights for this subset of observations
             if "weights" in self.variables:
@@ -1068,7 +1067,7 @@ class _DistributionPlotter(VectorPlotter):
                 weights = None
 
             # Estimate the density of observations at this level
-            singular = math.isclose(min_variance, 0)
+            singular = not all(_has_variation(x) for x in observations)
             try:
                 if not singular:
                     density, support = estimator(*observations, weights=weights)
