@@ -412,6 +412,10 @@ class TestKDEPlotUnivariate(SharedAxesLevelTests):
             ax = kdeplot(x=np.ones(10))
         assert not ax.lines
 
+        with pytest.warns(UserWarning, match="0 variance"):
+            ax = kdeplot(x=[.3] * 10)
+        assert not ax.lines
+
         with pytest.warns(UserWarning):
             ax = kdeplot(x=[5])
         assert not ax.lines
@@ -424,6 +428,12 @@ class TestKDEPlotUnivariate(SharedAxesLevelTests):
         with warnings.catch_warnings():
             warnings.simplefilter("error", UserWarning)
             ax = kdeplot(x=[5], warn_singular=False)
+        assert not ax.lines
+
+    def test_constant_common_grid(self):
+
+        with pytest.warns(UserWarning, match="0 variance"):
+            ax = kdeplot(x=np.ones(10), hue=["a", "b"] * 5, common_grid=True)
         assert not ax.lines
 
     def test_variable_assignment(self, long_df):
@@ -937,6 +947,10 @@ class TestKDEPlotBivariate:
         with pytest.warns(UserWarning):
             ax = dist.kdeplot(x=np.ones(10), y=np.arange(10))
         assert not ax.lines
+
+        with pytest.warns(UserWarning, match="0 variance"):
+            ax = kdeplot(x=[.3] * 10, y=np.arange(10))
+        assert not ax.collections
 
         with pytest.warns(UserWarning):
             ax = dist.kdeplot(x=[5], y=[6])

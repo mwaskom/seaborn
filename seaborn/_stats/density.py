@@ -18,6 +18,11 @@ from seaborn._core.scales import Scale
 from seaborn._stats.base import Stat
 
 
+def _has_variation(values: pd.Series) -> bool:
+    # Rounding can give identical floats a small positive variance.
+    return len(values) > 1 and values.min() < values.max()
+
+
 @dataclass
 class KDE(Stat):
     """
@@ -109,7 +114,6 @@ class KDE(Stat):
 
     def _fit(self, data: DataFrame, orient: str) -> gaussian_kde:
         """Fit and return a KDE object."""
-        # TODO need to handle singular data
 
         fit_kws: dict[str, Any] = {"bw_method": self.bw_method}
         if "weight" in data:
@@ -135,7 +139,7 @@ class KDE(Stat):
     ) -> DataFrame:
         """Transform single group by fitting a KDE and evaluating on a support grid."""
         empty = pd.DataFrame(columns=[orient, "weight", "density"], dtype=float)
-        if len(data) < 2:
+        if not _has_variation(data[orient]):
             return empty
         try:
             kde = self._fit(data, orient)
@@ -156,7 +160,7 @@ class KDE(Stat):
     ) -> DataFrame:
         """Transform multiple groups by fitting KDEs and evaluating."""
         empty = pd.DataFrame(columns=[*data.columns, "density"], dtype=float)
-        if len(data) < 2:
+        if not _has_variation(data[orient]):
             return empty
         try:
             support = self._get_support(data, orient)

@@ -188,7 +188,9 @@ class TestKDE:
             with pytest.raises(RuntimeError, match=err):
                 KDE(cumulative=True)
 
-    @pytest.mark.parametrize("vals", [[], [1], [1] * 5, [1929245168.06679] * 18])
+    @pytest.mark.parametrize(
+        "vals", [[], [1], [1] * 5, [.3] * 10, [1929245168.06679] * 18]
+    )
     def test_singular(self, df, vals):
 
         df1 = pd.DataFrame({"y": vals, "alpha": ["z"] * len(vals)})
@@ -200,6 +202,12 @@ class TestKDE:
         gb = self.get_groupby(df2, "y")
         res = KDE()(df2, gb, "y", {})
         assert set(res["alpha"]) == set(df["alpha"])
+
+    def test_small_spread(self):
+
+        df = pd.DataFrame({"x": np.arange(10) * 1e-12})
+        res = KDE()(df, self.get_groupby(df, "x"), "x", {})
+        assert not res.empty
 
     @pytest.mark.parametrize("col", ["y", "weight"])
     def test_missing(self, df, col):
