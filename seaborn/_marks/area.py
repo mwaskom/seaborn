@@ -42,7 +42,9 @@ class AreaBase:
             kws["linewidth"] = resolved["edgewidth"]
             kws["linestyle"] = resolved["edgestyle"]
 
-            patches[ax].append(mpl.patches.Polygon(verts, **kws))
+            patches[ax].append(
+                mpl.patches.Polygon(verts, **kws, **self.artist_kws)
+            )
 
         for ax, ax_patches in patches.items():
 

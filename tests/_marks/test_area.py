@@ -126,3 +126,21 @@ class TestBand:
 
         expected_y = [1, 3, 5, 2, 1]
         assert_array_equal(verts[1], expected_y)
+
+
+def test_artist_kws_area():
+    x, y = [1, 2, 3], [1, 2, 1]
+    mark = Area(artist_kws={"hatch": "/", "clip_on": False})
+    p = Plot(x=x, y=y).add(mark).plot()
+    poly = p._figure.axes[0].patches[0]
+    assert poly.get_hatch() == "/"
+    assert not poly.get_clip_on()
+
+
+def test_artist_kws_band():
+    x, ymin, ymax = [1, 2, 4], [2, 1, 4], [3, 3, 5]
+    mark = Band(artist_kws={"hatch": "x", "clip_on": False})
+    p = Plot(x=x, ymin=ymin, ymax=ymax).add(mark).plot()
+    poly = p._figure.axes[0].patches[0]
+    assert poly.get_hatch() == "x"
+    assert not poly.get_clip_on()
