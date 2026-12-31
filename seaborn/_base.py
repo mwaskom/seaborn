@@ -794,6 +794,12 @@ class VectorPlotter:
             numeric_cols = [
                 k for k, v in wide_data.items() if variable_type(v) == "numeric"
             ]
+            if not numeric_cols and not wide_data.empty:
+                err = (
+                    "Wide-form data has no numeric columns. "
+                    "Use long-form data and assign the variables explicitly."
+                )
+                raise ValueError(err)
             wide_data = wide_data[numeric_cols]
 
             # Now melt the data to long form
