@@ -1,6 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -64,6 +65,7 @@ class Hist(Stat):
     bins : str, int, or ArrayLike
         Generic parameter that can be the name of a reference rule, the number
         of bins, or the bin breaks. Passed to :func:`numpy.histogram_bin_edges`.
+        When using weights, the default `"auto"` falls back to 10 bins with a warning.
     binwidth : float
         Width of each bin; overrides `bins` but can be used with `binrange`.
         Note that if `binwidth` does not evenly divide the bin range, the actual
@@ -134,6 +136,13 @@ class Hist(Stat):
         else:
             if binwidth is not None:
                 bins = int(round((stop - start) / binwidth))
+            elif weight is not None and isinstance(bins, str) and bins == "auto":
+                msg = (
+                    "`bins` cannot be 'auto' when using weights. "
+                    "Setting `bins=10`, but you will likely want to adjust."
+                )
+                warnings.warn(msg, UserWarning)
+                bins = 10
             bin_edges = np.histogram_bin_edges(vals, bins, binrange, weight)
 
         # TODO warning or cap on too many bins?
