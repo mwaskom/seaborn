@@ -2,6 +2,7 @@ from itertools import product
 import warnings
 
 import numpy as np
+import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.colors import same_color, to_rgba
@@ -1679,12 +1680,41 @@ class TestScatterPlotter(SharedAxesLevelTests, Helpers):
     def test_hue_order(self, long_df):
 
         order = categorical_order(long_df["a"])
-        unused = order.pop()
+        order.pop()
 
         ax = scatterplot(data=long_df, x="x", y="y", hue="a", hue_order=order)
         points = ax.collections[0]
-        assert (points.get_facecolors()[long_df["a"] == unused] == 0).all()
+        # Observations with a level excluded from hue_order are not drawn
+        expected = long_df[long_df["a"].isin(order)]
+        assert len(points.get_offsets()) == len(expected)
+        assert (points.get_facecolors()[:, -1] > 0).all()
         assert [t.get_text() for t in ax.legend_.texts] == order
+
+    @pytest.mark.parametrize("semantic", ["hue", "style", "size"])
+    def test_semantic_order_subset(self, semantic):
+        # GH3601: subset *_order should drop other levels, not crash
+        # or draw them transparent
+        df = pd.DataFrame({
+            "x": [0, 1, 2, 3], "y": [0, 1, 2, 3],
+            "g": ["a", "b", "c", "a"],
+        })
+        ax = scatterplot(
+            data=df, x="x", y="y",
+            **{semantic: "g", f"{semantic}_order": ["a", "b"]},
+        )
+        offsets = ax.collections[0].get_offsets()
+        assert offsets[:, 0].tolist() == [0, 1, 3]
+
+    def test_semantic_order_subset_intersection(self):
+        df = pd.DataFrame({
+            "x": [0, 1, 2, 3], "y": [0, 1, 2, 3],
+            "g": ["a", "b", "c", "a"], "h": ["u", "v", "u", "v"],
+        })
+        ax = scatterplot(
+            data=df, x="x", y="y", hue="g", hue_order=["a", "b"],
+            style="h", style_order=["u"],
+        )
+        assert ax.collections[0].get_offsets()[:, 0].tolist() == [0]
 
     def test_linewidths(self, long_df):
 

@@ -402,6 +402,18 @@ class _ScatterPlotter(_RelationalPlotter):
         # --- Determine the visual attributes of the plot
 
         data = self.comp_data.dropna()
+        # Drop observations whose categorical semantic level is not in the
+        # mapping (e.g. excluded by hue_order/style_order/size_order), as
+        # lineplot does by grouping. Otherwise they are drawn transparent
+        # (hue) or raise KeyError/TypeError (style/size).
+        for var, mapping in [
+            ("hue", getattr(self, "_hue_map", None)),
+            ("size", getattr(self, "_size_map", None)),
+            ("style", getattr(self, "_style_map", None)),
+        ]:
+            if var in self.variables and mapping is not None \
+                    and mapping.map_type == "categorical":
+                data = data[data[var].isin(mapping.levels)]
         if data.empty:
             return
 
