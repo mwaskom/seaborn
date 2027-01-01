@@ -159,8 +159,14 @@ class Paths(Mark):
 
     def _plot(self, split_gen, scales, orient):
 
+        # Marks that sort or customize segment construction need the full frame.
+        setup = getattr(self._setup_segments, "__func__", None)
+        direct = not self._sort and setup is Paths._setup_segments
+        columns = ("x", "y") if direct else None
         line_data = {}
-        for keys, data, ax in split_gen(keep_na=not self._sort):
+        properties = self._mappable_props.keys()
+        vals = None
+        for keys, data, ax in split_gen(keep_na=not self._sort, columns=columns):
 
             if ax not in line_data:
                 line_data[ax] = {
@@ -170,12 +176,14 @@ class Paths(Mark):
                     "linestyles": [],
                 }
 
-            segments = self._setup_segments(data, orient)
+            segments = [data] if direct else self._setup_segments(data, orient)
             line_data[ax]["segments"].extend(segments)
             n = len(segments)
 
-            vals = resolve_properties(self, keys, scales)
-            vals["color"] = resolve_color(self, keys, scales=scales)
+            # Group and facet keys can vary without changing any mapped properties.
+            if vals is None or not properties.isdisjoint(keys):
+                vals = resolve_properties(self, keys, scales)
+                vals["color"] = resolve_color(self, keys, scales=scales)
 
             line_data[ax]["colors"].extend([vals["color"]] * n)
             line_data[ax]["linewidths"].extend([vals["linewidth"]] * n)

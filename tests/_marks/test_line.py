@@ -1,5 +1,7 @@
 
 import numpy as np
+import pandas as pd
+import pytest
 import matplotlib as mpl
 from matplotlib.colors import same_color, to_rgba
 
@@ -156,6 +158,52 @@ class TestLine:
 
 class TestPaths:
 
+    def test_custom_segments_receive_frame(self):
+
+        class ReversedPaths(Paths):
+
+            def _setup_segments(self, data, orient):
+                return super()._setup_segments(data.iloc[::-1], orient)
+
+        p = Plot(x=[4, 3, 2, 1], y=[0, 1, 2, 3], group=["a", "b", "a", "b"])
+        p = p.add(ReversedPaths()).plot()
+        first, second = p._figure.axes[0].collections[0].get_paths()
+        assert_array_equal(first.vertices, [[2, 2], [4, 0]])
+        assert_array_equal(second.vertices, [[1, 3], [3, 1]])
+
+    @pytest.mark.parametrize("groups", [
+        [(1, 2), (3, 4), (1, 2), (3, 4)],
+        pd.date_range("2023-03-11", periods=2, tz="UTC").take([0, 1, 0, 1]),
+        pd.date_range("2023-03-11", periods=2).take([0, 1, 0, 1]),
+    ])
+    def test_group_keys(self, groups):
+
+        p = Plot(x=[3, 1, 2, 4], y=[1, 2, 3, 4], group=groups)
+        p = p.scale(group=None).add(Paths()).plot()
+        first, second = p._figure.axes[0].collections[0].get_paths()
+        assert_array_equal(first.vertices, [[3, 1], [2, 3]])
+        assert_array_equal(second.vertices, [[1, 2], [4, 4]])
+
+    def test_group_order_and_missing_values_by_facet(self):
+
+        df = pd.DataFrame({
+            "x": [4, 2, 1, 3, 5, 6, 7],
+            "y": [4, 2, 1, np.inf, 5, 6, 7],
+            "group": [2, 1, 2, 2, 1, 2, 1],
+            "color": ["b", "a", "b", "b", "b", "a", "b"],
+            "panel": ["left", "left", "left", "left", "left", "right", "right"],
+        }, index=[4, 7, 3, 1, 8, 6, 5])
+        p = Plot(df, "x", "y", color="color", group="group")
+        p = p.facet(col="panel").add(Paths()).plot()
+        left, right = p._figure.axes
+        a, b, c = left.collections[0].get_paths()
+        assert_array_equal(a.vertices, [[5, 5]])
+        assert_array_equal(b.vertices, [[4, 4], [1, 1], [np.nan, np.nan]])
+        assert_array_equal(c.vertices, [[2, 2]])
+        d, e = right.collections[0].get_paths()
+        assert_array_equal(d.vertices, [[7, 7]])
+        assert_array_equal(e.vertices, [[6, 6]])
+
     def test_xy_data(self):
 
         x = [1, 5, 3, np.nan, 2]
@@ -182,6 +230,29 @@ class TestPaths:
         assert same_color(lines.get_color().squeeze(), m.color)
         assert lines.get_linewidth().item() == m.linewidth
         assert lines.get_dashes()[0] == (0, list(m.linestyle))
+
+    def test_fixed_properties_across_groups(self):
+
+        m = Paths(color="red", alpha=.5, linewidth=2, linestyle=(3, 1))
+        p = Plot(x=[1, 2, 3, 4], y=[1, 2, 3, 4], group=[1, 1, 2, 2]).add(m).plot()
+        lines, = p._figure.axes[0].collections
+        assert_array_equal(lines.get_colors(), [to_rgba(m.color, m.alpha)] * 2)
+        assert_array_equal(lines.get_linewidths(), [2, 2])
+        assert lines.get_dashes() == [(0, [6, 2])] * 2
+
+    def test_mapped_properties_with_identity_scales(self):
+
+        p = Plot(
+            x=[1, 2, 3, 4], y=[4, 3, 2, 1], group=[1, 1, 2, 2],
+            alpha=[.25, .25, .75, .75], linewidth=[1, 1, 3, 3],
+            linestyle=["-", "-", "--", "--"],
+        ).scale(alpha=None, linewidth=None, linestyle=None)
+        m = Paths(color="red")
+        lines, = p.add(m).plot()._figure.axes[0].collections
+        colors = [to_rgba(m.color, a) for a in [.25, .75]]
+        assert_array_equal(lines.get_colors(), colors)
+        assert_array_equal(lines.get_linewidths(), [1, 3])
+        assert lines.get_dashes()[0] != lines.get_dashes()[1]
 
     def test_mapped_properties(self):
 

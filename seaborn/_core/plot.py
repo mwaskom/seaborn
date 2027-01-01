@@ -1595,7 +1595,15 @@ class Plotter:
                 order = categorical_order(df[var])
             grouping_keys.append(order)
 
-        def split_generator(keep_na=False) -> Generator:
+        def split_generator(
+            keep_na=False, *, columns: tuple[str, ...] | None = None,
+        ) -> Generator:
+            """Yield each group's data, or a stacked array of the requested columns."""
+
+            def extract(frame):
+                if columns is None:
+                    return frame.copy()
+                return np.column_stack([frame[col] for col in columns])
 
             for view in subplots:
 
@@ -1625,35 +1633,46 @@ class Plotter:
                     if view[dim] is not None:
                         subplot_keys[dim] = view[dim]
 
+                if axes_df.empty:
+                    continue
+
                 if not grouping_vars or not any(grouping_keys):
-                    if not axes_df.empty:
-                        yield subplot_keys, axes_df.copy(), view["ax"]
+                    yield subplot_keys, extract(axes_df), view["ax"]
                     continue
 
                 grouped_df = axes_df.groupby(
                     grouping_vars, sort=False, as_index=False, observed=False,
                 )
 
+                # Stack once per subplot so array consumers can gather rows by position
+                # without constructing a DataFrame for every group.
+                values = extract(axes_df) if columns is not None else None
                 for key in itertools.product(*grouping_keys):
 
-                    try:
-                        df_subset = grouped_df.get_group(key)
-                    except KeyError:
-                        # TODO (from initial work on categorical plots refactor)
-                        # We are adding this to allow backwards compatability
-                        # with the empty artists that old categorical plots would
-                        # add (before 0.12), which we may decide to break, in which
-                        # case this option could be removed
-                        df_subset = axes_df.loc[[]]
+                    # A single grouping variable can itself have tuple-valued keys.
+                    lookup = key[0] if len(key) == 1 else key
+                    subset = None
+                    if values is not None:
+                        positions = grouped_df.indices.get(lookup)
+                        if positions is not None:
+                            subset = values[positions]
 
-                    if df_subset.empty:
+                    if subset is None:
+                        # Let pandas normalize keys (e.g. datetime64 vs Timestamp)
+                        # before deciding that a group is absent.
+                        try:
+                            group = grouped_df.get_group(key)
+                        except KeyError:
+                            continue
+                        subset = extract(group)
+
+                    if not len(subset):
                         continue
 
                     sub_vars = dict(zip(grouping_vars, key))
                     sub_vars.update(subplot_keys)
 
-                    # TODO need copy(deep=...) policy (here, above, anywhere else?)
-                    yield sub_vars, df_subset.copy(), view["ax"]
+                    yield sub_vars, subset, view["ax"]
 
         return split_generator
 
