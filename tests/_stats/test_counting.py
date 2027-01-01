@@ -260,3 +260,22 @@ class TestHist:
             hist, edges = np.histogram(x, bins=bins)
             assert_array_equal(out_part["y"], hist)
             assert_array_equal(out_part["space"], np.diff(edges))
+
+    def test_weighted_auto_bins(self):
+        df = pd.DataFrame({"x": [1., 2., 3.], "weight": [2., 3., 4.]})
+        h = Hist()
+        with pytest.warns(UserWarning, match="bins.*auto.*weights"):
+            res = h(df, GroupBy(["group"]), "x", {"x": None})
+        assert len(res) == 10
+        assert res["y"].sum() == 9
+
+    @pytest.mark.parametrize("kwargs,n_bins", [
+        ({"bins": 3}, 3),
+        ({"binwidth": 1}, 2),
+        ({"discrete": True}, 3),
+    ])
+    def test_weighted_explicit_bins(self, kwargs, n_bins):
+        df = pd.DataFrame({"x": [1., 2., 3.], "weight": [2., 3., 4.]})
+        res = Hist(**kwargs)(df, GroupBy(["group"]), "x", {"x": None})
+        assert len(res) == n_bins
+        assert res["y"].sum() == 9
