@@ -622,10 +622,13 @@ class TestScaling:
         # of x, scrambling the fit.
         class MockStat(Stat):
             def __call__(self, data, groupby, orient, scales):
+                self.orient = orient
                 return data
 
-        m = MockMark()
-        Plot(long_df, y="z").pair(x=["x", "y"]).add(m, MockStat()).plot()
+        m, s = MockMark(), MockStat()
+        Plot(long_df, y="z").pair(x=["x", "y"]).add(m, s).plot()
+        # Stat and mark must agree on orientation
+        assert s.orient == "x"
         assert m.passed_orient == "x"
 
     def test_inferred_nominal_passed_to_stat(self):
