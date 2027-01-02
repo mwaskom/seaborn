@@ -1188,6 +1188,15 @@ class TestHistPlotUnivariate(SharedAxesLevelTests):
             assert a.get_height() == b.get_height()
             assert a.get_xy() == b.get_xy()
 
+    def test_wide_datetime_columns(self, long_df):
+
+        data = long_df[["t"]].assign(end=long_df["t"] + np.timedelta64(1, "D"))
+        with pytest.raises(ValueError, match="Wide-form data has no numeric columns"):
+            histplot(data=data)
+
+        ax = histplot(data=data.melt(), x="value", bins=2)
+        assert sum(bar.get_height() for bar in ax.patches) == data.size
+
     def test_flat_vector(self, long_df):
 
         f, (ax1, ax2) = plt.subplots(2)
