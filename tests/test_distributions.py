@@ -1869,6 +1869,16 @@ class TestHistPlotBivariate:
             assert path.vertices[0, 0] == x
             assert path.vertices[0, 1] == y
 
+    def test_shared_array_bins(self):
+
+        x = [0.3, 1.2, 1.5]
+        y = [0.6, 0.1, 1.4]
+        edges = np.array([0, 1, 2])
+        ax = histplot(x=x, y=y, bins=edges)
+        counts, _, _ = np.histogram2d(x, y, bins=edges)
+
+        assert_array_equal(ax.collections[0].get_array().data.flat, counts.T.flat)
+
     def test_mesh_with_hue(self, long_df):
 
         ax = histplot(long_df, x="x", y="y", hue="c")
