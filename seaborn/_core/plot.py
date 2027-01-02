@@ -1351,10 +1351,18 @@ class Plotter:
             prop = PROPERTIES[prop_key]
             scale = self._get_scale(p, scale_key, prop, var_df[var])
 
-            if scale_key not in p._variables:
+            paired_axes = p._pair_spec.get("structure", {})
+            if scale_key not in p._variables and not (
+                var == axis and axis in paired_axes
+            ):
                 # TODO this implies that the variable was added by the stat
                 # It allows downstream orientation inference to work properly.
                 # But it feels rather hacky, so ideally revisit.
+                # Exception: a paired axis ("x"/"y") is not a stat-added
+                # variable, it is a user variable renamed by pairing, so it
+                # must keep its scale priority. Otherwise orientation
+                # inference for a paired Line (e.g. with PolyFit) wrongly
+                # prefers the other axis and sorts the line by it.
                 scale._priority = 0  # type: ignore
 
             if axis is None:
