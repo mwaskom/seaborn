@@ -158,6 +158,22 @@ class TestFacetGrid:
         npt.assert_array_equal(g._not_left_axes, g.axes[np.array([1])].flat)
         npt.assert_array_equal(g._inner_axes, null)
 
+    def test_wrapped_ticklabels(self):
+
+        with plt.rc_context({"xtick.labeltop": True, "ytick.labelright": True}):
+            g = ag.FacetGrid(self.df, col="a", col_wrap=2)
+
+        # Ticks created after layout should respect shared axes (GH2293).
+        for ax in g.axes:
+            ax.xaxis.reset_ticks()
+            ax.yaxis.reset_ticks()
+            ax.minorticks_on()
+
+        assert not g.axes[0].get_xticklabels(which="both")
+        assert not g.axes[1].get_yticklabels(which="both")
+        assert g.axes[1].get_xticklabels()
+        assert g.axes[0].get_yticklabels()
+
     def test_axes_dict(self):
 
         g = ag.FacetGrid(self.df)
