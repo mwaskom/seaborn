@@ -536,15 +536,13 @@ class FacetGrid(Grid):
 
         if sharex in [True, 'col']:
             for ax in self._not_bottom_axes:
-                for label in ax.get_xticklabels():
-                    label.set_visible(False)
+                ax.tick_params("x", which="both", labelbottom=False, labeltop=False)
                 ax.xaxis.offsetText.set_visible(False)
                 ax.xaxis.label.set_visible(False)
 
         if sharey in [True, 'row']:
             for ax in self._not_left_axes:
-                for label in ax.get_yticklabels():
-                    label.set_visible(False)
+                ax.tick_params("y", which="both", labelleft=False, labelright=False)
                 ax.yaxis.offsetText.set_visible(False)
                 ax.yaxis.label.set_visible(False)
 
